@@ -185,7 +185,7 @@ enum CompositionBuilder {
             if let mt = try await ma.loadTracks(withMediaType: .audio).first, let cm = comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
                 let len = try await mt.load(.timeRange).duration
                 var at = CMTime.zero
-                while at < cursor, len > .zero { // kurze Musik wiederholen
+                while len > .zero, at < cursor { // kurze Musik wiederholen
                     let d = min(len, cursor - at)
                     try cm.insertTimeRange(CMTimeRange(start: .zero, duration: d), of: mt, at: at)
                     at = at + d
