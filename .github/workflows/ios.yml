@@ -13,15 +13,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  probe:
+  test:
     runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ios
     steps:
-      - name: Umgebung
+      - uses: actions/checkout@v4
+      - name: Demo-Video und echte Spracherkennung auf dem Mac
+        run: ./scripts/make-demo.sh "$PWD/build/demo"
+      - name: Logik- und Medientests im Simulator
+        run: ./scripts/test.sh unit
+      - name: Bedienung im Simulator
+        if: success() || failure()
+        run: ./scripts/test.sh ui
+      - name: Release-Bau für das Gerät (unsigniert) und Größe
+        if: success() || failure()
         run: |
-          sw_vers; ls /Applications | grep -i xcode; xcodebuild -version; swift --version
-          xcodebuild -showsdks | grep -i ios
-          xcrun simctl list devices available | grep -iE 'iOS|iphone' | head -40
-      - name: Speech-API
-        run: |
-          F=$(find "$(xcrun --sdk iphonesimulator --show-sdk-path)/System/Library/Frameworks/Speech.framework" -name 'arm64*.swiftinterface' | head -1)
-          grep -vE '^\s*(@_|#)' "$F" | sed -n 1,420p
+          xcodebuild build -project Shortme.xcodeproj -scheme Shortme -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build/device CODE_SIGNING_ALLOWED=NO > build/device.log 2>&1 || { grep -E 'error:' build/device.log | sort -u | head -40; exit 1; }
+          du -sh build/device/Build/Products/Release-iphoneos/Shortme.app
+      - name: Bilder sammeln
+        if: always()
+        run: for r in unit ui; do for x in build/$r-*.xcresult; do [ -d "$x" ] && xcrun xcresulttool export attachments --path "$x" --output-path "build/shots/$r" || true; done; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios
+          path: |
+            ios/build/shots
+            ios/build/*.log
+            ios/build/demo/words.json

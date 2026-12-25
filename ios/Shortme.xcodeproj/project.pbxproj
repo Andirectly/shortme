@@ -1,0 +1,77 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXContainerItemProxy section */
+		A00000000000000000001001 = {isa = PBXContainerItemProxy; containerPortal = A00000000000000000000001; proxyType = 1; remoteGlobalIDString = A00000000000000000000701; remoteInfo = Shortme; };
+		A00000000000000000001002 = {isa = PBXContainerItemProxy; containerPortal = A00000000000000000000001; proxyType = 1; remoteGlobalIDString = A00000000000000000000701; remoteInfo = Shortme; };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		A00000000000000000002001 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Shortme.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000002002 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ShortmeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000002003 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ShortmeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		A00000000000000000003011 = {isa = PBXFileSystemSynchronizedRootGroup; path = Shortme; sourceTree = "<group>"; };
+		A00000000000000000003012 = {isa = PBXFileSystemSynchronizedRootGroup; path = ShortmeTests; sourceTree = "<group>"; };
+		A00000000000000000003013 = {isa = PBXFileSystemSynchronizedRootGroup; path = ShortmeUITests; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXGroup section */
+		A00000000000000000003001 = {isa = PBXGroup; children = (A00000000000000000003011, A00000000000000000003012, A00000000000000000003013, A00000000000000000003002); sourceTree = "<group>"; };
+		A00000000000000000003002 = {isa = PBXGroup; children = (A00000000000000000002001, A00000000000000000002002, A00000000000000000002003); name = Products; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A00000000000000000000701 = {isa = PBXNativeTarget; buildConfigurationList = A00000000000000000006001; buildPhases = (A00000000000000000004011, A00000000000000000004012, A00000000000000000004013); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (A00000000000000000003011); name = Shortme; productName = Shortme; productReference = A00000000000000000002001; productType = "com.apple.product-type.application"; };
+		A00000000000000000000702 = {isa = PBXNativeTarget; buildConfigurationList = A00000000000000000006002; buildPhases = (A00000000000000000004021, A00000000000000000004022, A00000000000000000004023); buildRules = (); dependencies = (A00000000000000000005001); fileSystemSynchronizedGroups = (A00000000000000000003012); name = ShortmeTests; productName = ShortmeTests; productReference = A00000000000000000002002; productType = "com.apple.product-type.bundle.unit-test"; };
+		A00000000000000000000703 = {isa = PBXNativeTarget; buildConfigurationList = A00000000000000000006003; buildPhases = (A00000000000000000004031, A00000000000000000004032, A00000000000000000004033); buildRules = (); dependencies = (A00000000000000000005002); fileSystemSynchronizedGroups = (A00000000000000000003013); name = ShortmeUITests; productName = ShortmeUITests; productReference = A00000000000000000002003; productType = "com.apple.product-type.bundle.ui-testing"; };
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A00000000000000000000001 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2660; TargetAttributes = {A00000000000000000000702 = {TestTargetID = A00000000000000000000701; }; A00000000000000000000703 = {TestTargetID = A00000000000000000000701; }; }; }; buildConfigurationList = A00000000000000000006000; developmentRegion = de; hasScannedForEncodings = 0; knownRegions = (de, en, Base); mainGroup = A00000000000000000003001; minimizedProjectReferenceProxies = 1; preferredProjectObjectVersion = 77; productRefGroup = A00000000000000000003002; projectDirPath = ""; projectRoot = ""; targets = (A00000000000000000000701, A00000000000000000000702, A00000000000000000000703); };
+/* End PBXProject section */
+
+/* Begin build phases */
+		A00000000000000000004011 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000004012 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000004013 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000004021 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000004022 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000004023 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000004031 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000004032 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000004033 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End build phases */
+
+/* Begin PBXTargetDependency section */
+		A00000000000000000005001 = {isa = PBXTargetDependency; target = A00000000000000000000701; targetProxy = A00000000000000000001001; };
+		A00000000000000000005002 = {isa = PBXTargetDependency; target = A00000000000000000000701; targetProxy = A00000000000000000001002; };
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		A00000000000000000008001 = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; COPY_PHASE_STRIP = NO; DEBUG_INFORMATION_FORMAT = dwarf; ENABLE_TESTABILITY = YES; ENABLE_USER_SCRIPT_SANDBOXING = YES; GCC_OPTIMIZATION_LEVEL = 0; IPHONEOS_DEPLOYMENT_TARGET = 26.0; ONLY_ACTIVE_ARCH = YES; SDKROOT = iphoneos; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)"; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+		A00000000000000000008002 = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; COPY_PHASE_STRIP = NO; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; ENABLE_NS_ASSERTIONS = NO; ENABLE_USER_SCRIPT_SANDBOXING = YES; IPHONEOS_DEPLOYMENT_TARGET = 26.0; SDKROOT = iphoneos; SWIFT_COMPILATION_MODE = wholemodule; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; VALIDATE_PRODUCT = YES; }; name = Release; };
+		A00000000000000000008011 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = "$(SHORTME_TEAM)"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = Shortme; INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video"; INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES; INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Shortme sichert fertige Clips in deiner Mediathek."; INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Shortme erkennt gesprochene Wörter lokal auf diesem Gerät."; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UIFileSharingEnabled = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks"); MARKETING_VERSION = 0.1.0; PRODUCT_BUNDLE_IDENTIFIER = "$(SHORTME_BUNDLE_ID:default=dev.shortme.ios)"; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_EMIT_LOC_STRINGS = YES; }; name = Debug; };
+		A00000000000000000008012 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = "$(SHORTME_TEAM)"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = Shortme; INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video"; INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES; INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Shortme sichert fertige Clips in deiner Mediathek."; INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Shortme erkennt gesprochene Wörter lokal auf diesem Gerät."; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UIFileSharingEnabled = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks"); MARKETING_VERSION = 0.1.0; PRODUCT_BUNDLE_IDENTIFIER = "$(SHORTME_BUNDLE_ID:default=dev.shortme.ios)"; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_EMIT_LOC_STRINGS = YES; }; name = Release; };
+		A00000000000000000008021 = {isa = XCBuildConfiguration; buildSettings = {BUNDLE_LOADER = "$(TEST_HOST)"; GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = dev.shortme.ios.tests; PRODUCT_NAME = "$(TARGET_NAME)"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Shortme.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Shortme"; }; name = Debug; };
+		A00000000000000000008022 = {isa = XCBuildConfiguration; buildSettings = {BUNDLE_LOADER = "$(TEST_HOST)"; GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = dev.shortme.ios.tests; PRODUCT_NAME = "$(TARGET_NAME)"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Shortme.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Shortme"; }; name = Release; };
+		A00000000000000000008031 = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = dev.shortme.ios.uitests; PRODUCT_NAME = "$(TARGET_NAME)"; TEST_TARGET_NAME = Shortme; }; name = Debug; };
+		A00000000000000000008032 = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = dev.shortme.ios.uitests; PRODUCT_NAME = "$(TARGET_NAME)"; TEST_TARGET_NAME = Shortme; }; name = Release; };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A00000000000000000006000 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000008001, A00000000000000000008002); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A00000000000000000006001 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000008011, A00000000000000000008012); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A00000000000000000006002 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000008021, A00000000000000000008022); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A00000000000000000006003 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000008031, A00000000000000000008032); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = A00000000000000000000001;
+}
