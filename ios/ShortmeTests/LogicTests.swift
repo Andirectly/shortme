@@ -163,4 +163,11 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(out[0].start, 1); XCTAssertEqual(out[1].end, 2, accuracy: 1e-6)
         XCTAssertEqual(out[0].end, out[1].start, accuracy: 1e-6)
     }
+
+    func testLinks() throws {
+        XCTAssertEqual(try LinkDownload.validate(" https://example.com/a.mp4\n").absoluteString, "https://example.com/a.mp4")
+        for u in ["https://www.youtube.com/watch?v=1", "https://youtu.be/1", "https://m.twitch.tv/videos/1"] { XCTAssertThrowsError(try LinkDownload.validate(u)) { XCTAssertEqual($0 as? LinkDownload.Failure, .platform) } }
+        for u in ["", "hallo", "http://example.com/a.mp4", "file:///etc/passwd", "https://localhost/a.mp4"] { XCTAssertThrowsError(try LinkDownload.validate(u), u) { XCTAssertEqual($0 as? LinkDownload.Failure, .invalid) } }
+        XCTAssertNoThrow(try LinkDownload.validate("https://notyoutube.com/a.mp4"))
+    }
 }

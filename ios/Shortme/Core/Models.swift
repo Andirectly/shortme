@@ -87,6 +87,8 @@ struct ClipEdit: Codable, Hashable, Sendable {
     var audio = AudioSettings()
 }
 
+enum ReviewStatus: String, Codable, Sendable { case open, approved, rejected }
+
 struct Clip: Codable, Identifiable, Hashable, Sendable {
     var id = UUID()
     var title: String
@@ -94,6 +96,7 @@ struct Clip: Codable, Identifiable, Hashable, Sendable {
     var score: Int?
     var reasons: [String] = []
     var edit: ClipEdit
+    var review = ReviewStatus.open
 }
 
 struct FaceBox: Codable, Hashable, Sendable {

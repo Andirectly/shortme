@@ -8,17 +8,14 @@ struct TimelineView: View {
     @State private var position = ScrollPosition(x: 0)
     @State private var userScrolling = false
     @State private var trimBase: TimeSpan?
-    private let height = 74.0
+    private let strip = 56.0, wave = 60.0
+    private var height: Double { strip + wave }
 
     var body: some View {
         GeometryReader { g in
             ScrollView(.horizontal) {
-                VStack(alignment: .leading, spacing: 6) {
-                    ruler
-                    HStack(spacing: 0) {
-                        ForEach(Array(model.edit.segments.enumerated()), id: \.offset) { i, s in segment(i, s) }
-                    }
-                    captionTrack
+                HStack(spacing: 0) {
+                    ForEach(Array(model.edit.segments.enumerated()), id: \.offset) { i, s in segment(i, s) }
                 }
                 .padding(.horizontal, g.size.width / 2)
             }
@@ -34,43 +31,29 @@ struct TimelineView: View {
             .background(TimeFollower(model: model) { t in if !userScrolling, trimBase == nil { position.scrollTo(x: t * pps) } })
             .onChange(of: pps) { position.scrollTo(x: model.time * pps) }
             .overlay {
-                Capsule().fill(Theme.ink).frame(width: 2.5).shadow(color: Theme.bg, radius: 1.5).allowsHitTesting(false)
+                Capsule().fill(.white).frame(width: 3.5).padding(.vertical, -6).shadow(color: .black.opacity(0.6), radius: 2).allowsHitTesting(false)
             }
             .simultaneousGesture(MagnifyGesture().onChanged { v in
                 if pinchBase == nil { pinchBase = pps; userScrolling = false }
                 pps = min(240, max(12, pinchBase! * v.magnification))
             }.onEnded { _ in pinchBase = nil })
         }
-        .frame(height: height + 56)
+        .frame(height: height).padding(.vertical, 8).background(Theme.tile).clipShape(.rect(cornerRadius: 14)).overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.line).allowsHitTesting(false) }
         .accessibilityElement(children: .contain).accessibilityLabel("Zeitleiste")
-    }
-
-    private var ruler: some View {
-        let step = pps > 120 ? 1.0 : pps > 45 ? 2 : pps > 20 ? 5 : 10
-        return Canvas { ctx, size in
-            for i in 0...max(1, Int(model.duration / step)) {
-                let x = Double(i) * step * pps
-                ctx.fill(Path(CGRect(x: x, y: size.height - 4, width: 1, height: 4)), with: .color(Theme.ink3))
-                ctx.draw(Text(clock(Double(i) * step)).font(.system(size: 10, design: .monospaced)).foregroundStyle(Theme.ink3), at: CGPoint(x: x + 3, y: 5), anchor: .leading)
-            }
-        }
-        .frame(width: max(1, model.duration * pps) + 40, height: 16).padding(.trailing, -40).accessibilityHidden(true)
     }
 
     private func segment(_ i: Int, _ s: TimeSpan) -> some View {
         let w = max(4, s.duration * pps)
         let selected = model.selected == i
         let tiles = max(1, Int((w / 44).rounded(.up)))
-        return ZStack(alignment: .bottom) {
+        return VStack(spacing: 0) {
             LazyHStack(spacing: 0) {
                 ForEach(0..<tiles, id: \.self) { k in
-                    Thumb(project: model.project, time: s.start + (Double(k) + 0.5) * 44 / pps).frame(width: 44, height: height)
+                    Thumb(project: model.project, time: s.start + (Double(k) + 0.5) * 44 / pps).frame(width: 44, height: strip)
                 }
             }
-            .frame(width: w, height: height, alignment: .leading).clipped()
-            if let l = model.levels {
-                Waveform(levels: l.rms, span: s, color: .white).equatable().frame(height: 26).padding(.bottom, 2).background(.black.opacity(0.45))
-            }
+            .frame(width: w, height: strip, alignment: .leading).clipped()
+            Waveform(levels: model.levels?.rms ?? [], span: s, color: Theme.ink2).equatable().padding(.vertical, 8).frame(width: w, height: wave)
         }
         .frame(width: w, height: height).clipShape(.rect(cornerRadius: 10))
         .overlay {
@@ -83,7 +66,7 @@ struct TimelineView: View {
         .overlay(alignment: .leading) { if selected { handle(i, start: true) } }
         .overlay(alignment: .trailing) { if selected { handle(i, start: false) } }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Stück \(i + 1), \(clock(s.duration, tenths: true)) Sekunden").accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityLabel("Stück \(i + 1), \(String(format: "%.1f", s.duration)) Sekunden").accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("segment-\(i)")
         .accessibilityAction { model.selected = selected ? nil : i }
     }
@@ -106,23 +89,6 @@ struct TimelineView: View {
                 if m.starts.indices.contains(i) { model.seek(start ? m.starts[i] : m.starts[i] + m.segments[i].duration - 0.05) }
             })
             .accessibilityLabel(start ? "Anfang ziehen" : "Ende ziehen")
-    }
-
-    @ViewBuilder private var captionTrack: some View {
-        if !model.lines.isEmpty {
-            let lines = model.lines
-            Canvas { ctx, size in
-                for l in lines {
-                    let r = CGRect(x: l.start * pps + 1, y: 0, width: max(2, (l.end - l.start) * pps - 2), height: size.height)
-                    ctx.fill(Path(roundedRect: r, cornerRadius: 6), with: .color(Theme.tile))
-                    ctx.drawLayer { c in
-                        c.clip(to: Path(r.insetBy(dx: 3, dy: 0)))
-                        c.draw(Text(l.tokens.map(\.text).joined(separator: " ")).font(.system(size: 10, weight: .medium)).foregroundStyle(Theme.ink2), at: CGPoint(x: r.minX + 6, y: size.height / 2), anchor: .leading)
-                    }
-                }
-            }
-            .frame(width: max(1, model.duration * pps), height: 20).accessibilityHidden(true)
-        }
     }
 }
 

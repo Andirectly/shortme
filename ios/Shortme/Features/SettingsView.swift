@@ -10,10 +10,11 @@ struct SettingsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("Mehr").font(.largeTitle.weight(.bold)).tracking(-0.6).accessibilityAddTraits(.isHeader)
                 section("Speicher") {
                     ForEach(Array(sizes.enumerated()), id: \.offset) { _, s in row(s.name, ByteCountFormatter.string(fromByteCount: s.bytes, countStyle: .file)) }
-                    Button("Exporte und Zwischendateien löschen", role: .destructive) { confirm = true }.buttonStyle(PillOnTile()).padding(.top, 6)
+                    Button("Exporte und Zwischendateien löschen", role: .destructive) { confirm = true }.buttonStyle(.soft).padding(.top, 6)
                 }
                 section("Spracherkennung") {
                     row("Deutsch", state("de"))
@@ -30,7 +31,7 @@ struct SettingsView: View {
             }
             .padding(Theme.gutter)
         }
-        .background(Theme.bg).navigationTitle("Einstellungen").navigationBarTitleDisplayMode(.inline)
+        .foregroundStyle(Theme.ink).background(Theme.bg)
         .task { await refresh() }
         .confirmationDialog("Exporte und Zwischendateien löschen?", isPresented: $confirm) {
             Button("Löschen", role: .destructive) {

@@ -136,12 +136,12 @@ enum CandidateFinder {
     }
 
     /// Fertige Clips mit etwas Luft an den Rändern, ohne in Nachbarwörter zu schneiden.
-    static func clips(words: [Word], levels: [Float], hop: Double, duration: Double, options: Options = .init()) -> [Clip] {
+    static func clips(words: [Word], levels: [Float], hop: Double, duration: Double, style: CaptionStyle = CaptionStyle.presets[0], options: Options = .init()) -> [Clip] {
         find(words: words, levels: levels, hop: hop, options: options).map { c in
             let before = c.first > 0 ? words[c.first - 1].end : 0
             let after = c.last + 1 < words.count ? words[c.last + 1].start : duration
             let span = TimeSpan(start: max(before, c.span.start - 0.2, 0), end: min(after, c.span.end + 0.35, duration))
-            return Clip(title: title(words[c.first...c.last]), score: c.score, reasons: c.reasons, edit: ClipEdit(segments: [span]))
+            return Clip(title: title(words[c.first...c.last]), score: c.score, reasons: c.reasons, edit: ClipEdit(segments: [span], captions: CaptionSettings(style: style)))
         }
     }
 }

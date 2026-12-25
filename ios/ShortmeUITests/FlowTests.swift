@@ -18,73 +18,79 @@ final class FlowTests: XCTestCase {
         app.launchEnvironment = ["SHORTME_IMPORT": demo, "SHORTME_WORDS": env["SHORTME_WORDS"] ?? "", "SHORTME_TITLE": "Podcast Folge 12"]
         app.launch()
 
-        let card = app.buttons["project-card"].firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 60))
+        let go = app.buttons["continue"]
+        XCTAssertTrue(go.waitForExistence(timeout: 60))
         sleep(4) // Transkript und Vorschläge des Testimports
-        shot("01-projekte")
-        card.tap()
-        let row = app.buttons["clip-row"].firstMatch
-        if !row.waitForExistence(timeout: 10) { app.buttons["manual-clip"].tap() } else { shot("02-projekt"); row.tap() }
+        shot("01-start")
+        go.tap()
+        XCTAssertTrue(app.buttons["project-menu"].waitForExistence(timeout: 10)); sleep(2)
+        shot("02-projekt")
+        let card = app.buttons["clip-card"].firstMatch
+        if card.exists {
+            app.buttons["review"].tap(); sleep(8); shot("03-review")
+            app.buttons["approve"].tap()
+            XCTAssertTrue(app.buttons["review-done"].waitForExistence(timeout: 10)); shot("04-review-fertig")
+            app.buttons["review-done"].tap(); sleep(1); shot("05-freigegeben")
+            card.tap()
+        } else { app.buttons["manual-clip"].tap() }
 
         let time = app.staticTexts["time"], duration = app.staticTexts["duration"]
         XCTAssertTrue(duration.waitForExistence(timeout: 20))
-        sleep(12) // Gesichtssuche
-        shot("03-editor-schnitt")
-        app.buttons["play"].tap()
-        sleep(3)
-        app.buttons["play"].tap()
-        XCTAssertNotEqual(time.label, "0:00,0", "Wiedergabe läuft")
+        sleep(6)
+        app.buttons["play"].tap(); sleep(6); app.buttons["play"].tap()
+        XCTAssertNotEqual(time.label, "00:00", "Wiedergabe läuft")
+        shot("06-editor")
 
         let before = duration.label
+        app.buttons["tool-cut"].tap()
         app.buttons["split"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["segment-1"].waitForExistence(timeout: 5))
-        app.descendants(matching: .any)["segment-1"].firstMatch.tap()
-        shot("04-geteilt")
+        let second = app.descendants(matching: .any)["segment-1"].firstMatch
+        XCTAssertTrue(second.waitForExistence(timeout: 5))
+        second.tap(); sleep(1); shot("07-schnitt")
         app.buttons["delete"].tap()
         XCTAssertNotEqual(duration.label, before)
         app.buttons["undo"].tap()
         XCTAssertEqual(duration.label, before)
 
-        app.buttons["tool-text"].tap(); sleep(1); shot("05-text")
+        app.buttons["tool-text"].tap(); sleep(1); shot("08-text")
         app.buttons["tool-style"].tap()
-        app.buttons["preset-social"].tap(); sleep(1); shot("06-stil")
-        app.buttons["tool-frame"].tap(); sleep(1); shot("07-bild")
-        app.buttons["aspect-1:1"].tap(); sleep(2); shot("08-quadrat")
+        app.buttons["preset-social"].tap(); sleep(1); shot("09-stil")
+        app.buttons["tool-frame"].tap(); sleep(1); shot("10-format")
+        app.buttons["aspect-1:1"].tap(); sleep(2); shot("11-quadrat")
         app.buttons["undo"].tap()
-        app.buttons["tool-audio"].tap(); sleep(1); shot("09-ton")
-
         // Für den Export kürzen: zweites Stück löschen
         app.buttons["tool-cut"].tap()
-        app.descendants(matching: .any)["segment-1"].firstMatch.tap()
+        second.tap()
         app.buttons["delete"].tap()
-        app.buttons["export"].tap()
-        XCTAssertTrue(app.buttons["start-export"].waitForExistence(timeout: 5)); shot("10-export")
-        app.buttons["start-export"].tap()
-        sleep(3); shot("11-export-laeuft")
-        XCTAssertTrue(app.descendants(matching: .any)["share"].waitForExistence(timeout: 240), "Export fertig")
-        shot("12-export-fertig")
+        app.buttons["audio"].tap(); sleep(1); shot("12-ton")
+        app.swipeDown(velocity: .fast); sleep(1)
 
-        // Neustart: Bearbeitung ist noch da
+        app.buttons["export"].tap()
+        XCTAssertTrue(app.buttons["start-export"].waitForExistence(timeout: 5)); shot("13-export")
+        app.buttons["start-export"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["share"].waitForExistence(timeout: 240), "Export fertig")
+        shot("14-export-fertig")
+
+        // Neustart: Projekt ist noch da
         app.terminate()
         app.launchEnvironment = [:]
         app.launch()
-        XCTAssertTrue(app.buttons["project-card"].firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["continue"].waitForExistence(timeout: 20))
     }
 
+    /// Übrige Reiter, auf Englisch, dazu die ehrliche Antwort auf einen YouTube-Link.
     @MainActor
-    func testDarkEnglish() throws {
-        XCUIDevice.shared.appearance = .dark
-        defer { XCUIDevice.shared.appearance = .light }
+    func testTabsInEnglish() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        app.launchEnvironment = ["SHORTME_IMPORT": ProcessInfo.processInfo.environment["SHORTME_DEMO"] ?? "", "SHORTME_WORDS": ProcessInfo.processInfo.environment["SHORTME_WORDS"] ?? "", "SHORTME_TITLE": "Podcast"]
         app.launch()
-        XCTAssertTrue(app.buttons["project-card"].firstMatch.waitForExistence(timeout: 60)); sleep(4)
-        shot("20-dunkel-projekte")
-        app.buttons["Settings"].tap(); sleep(2); shot("21-dunkel-einstellungen")
-        app.navigationBars.buttons.firstMatch.tap()
-        app.buttons["project-card"].firstMatch.tap(); sleep(1); shot("22-dunkel-projekt")
-        app.buttons["manual-clip"].tap(); sleep(6)
-        app.buttons["tool-style"].tap(); sleep(1); shot("23-dunkel-stil")
+        let link = app.textFields["link"]
+        XCTAssertTrue(link.waitForExistence(timeout: 30))
+        link.tap(); link.typeText("https://youtu.be/abc\n"); sleep(1); shot("20-link")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'YouTube'")).firstMatch.exists)
+        app.tabBars.buttons["Projects"].tap(); sleep(1); shot("21-projekte")
+        app.tabBars.buttons["Templates"].tap(); sleep(1)
+        app.buttons["template-kinetic"].tap(); shot("22-vorlagen")
+        app.tabBars.buttons["More"].tap(); sleep(2); shot("23-mehr")
     }
 }

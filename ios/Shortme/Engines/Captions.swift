@@ -15,6 +15,8 @@ struct CaptionStyle: Codable, Hashable, Sendable, Identifiable {
     enum Active: String, Codable, CaseIterable, Sendable { case none, color, box }
 
     var id: String
+    /// Nur eigene Vorlagen haben einen Namen.
+    var name: String?
     var font: String
     var size: Double
     var upper = false

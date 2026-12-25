@@ -31,12 +31,12 @@ final class Analysis {
                 }
                 set(.clips, 0)
                 let duration = p.media.duration
-                let clips = await Task.detached { CandidateFinder.clips(words: words, levels: levels.rms, hop: AudioLevels.hop, duration: duration) }.value
+                let clips = await Task.detached { CandidateFinder.clips(words: words, levels: levels.rms, hop: AudioLevels.hop, duration: duration, style: TemplateStore.defaultStyle) }.value
                 try Task.checkCancellation()
                 store.update(id) { q in
                     q.words = words; q.transcribed = true
                     // Neue Vorschläge ersetzen alte Vorschläge; von Hand angelegte Clips bleiben
-                    q.clips = q.clips.filter { $0.score == nil } + clips
+                    q.clips = clips + q.clips.filter { $0.score == nil }
                 }
             } catch is CancellationError {} catch { if !Task.isCancelled { self.error = error.localizedDescription } }
         }
@@ -55,42 +55,74 @@ extension Task where Failure == Error, Success: Sendable {
 }
 
 struct ProjectView: View {
+    enum Filter: CaseIterable { case all, open, approved }
     var id: UUID
-    @Binding var path: [Route]
     @Environment(ProjectStore.self) private var store
+    @Environment(Nav.self) private var nav
     @State private var analysis = Analysis()
     @State private var support: AppleSpeech.Support?
+    @State private var filter = Filter.all
+    @State private var again = false
+    @State private var transcript = false
+    @State private var reviewing = false
+    @State private var renaming = false
+    @State private var title = ""
 
     var body: some View {
         if let p = store.project(id) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 18) {
                     header(p)
-                    if analysis.running { steps(p) } else { analyzeTile(p) }
+                    if analysis.running { steps(p) } else if p.clips.isEmpty || again { analyzeTile(p) }
                     if let e = analysis.error { Label(e, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Theme.danger) }
-                    clips(p)
-                    if p.transcribed { transcript(p) }
+                    if !p.clips.isEmpty { clips(p) }
+                    else if p.transcribed, !analysis.running { Text("Keine passende Stelle gefunden. Du kannst das Video trotzdem selbst schneiden.").font(.subheadline).foregroundStyle(Theme.ink2) }
                 }
-                .padding(Theme.gutter)
+                .foregroundStyle(Theme.ink).padding(Theme.gutter)
             }
-            .background(Theme.bg).navigationTitle(p.title).navigationBarTitleDisplayMode(.inline)
+            .background(Theme.bg).toolbar(.hidden, for: .navigationBar)
             .task(id: p.language) { support = await AppleSpeech.support(p.language) }
-            .onDisappear { if path.isEmpty { analysis.cancel() } }
+            .onChange(of: analysis.running) { _, r in if !r, analysis.error == nil { again = false } }
+            .fullScreenCover(isPresented: $reviewing) { ReviewView(projectID: id, ids: reviewIDs(p)) }
+            .sheet(isPresented: $transcript) { TranscriptSheet(words: p.words) }
+            .alert("Projekt umbenennen", isPresented: $renaming) {
+                TextField("Name", text: $title)
+                Button("Sichern") { let t = title.trimmingCharacters(in: .whitespaces); if !t.isEmpty { store.update(id) { $0.title = t } } }
+                Button("Abbrechen", role: .cancel) {}
+            }
         }
     }
 
+    /// Offene Clips; sind alle entschieden, noch einmal alle.
+    private func reviewIDs(_ p: Project) -> [UUID] {
+        let open = p.clips.filter { $0.review == .open }
+        return (open.isEmpty ? p.clips : open).map(\.id)
+    }
+
     private func header(_ p: Project) -> some View {
-        Color.clear.frame(height: 200).overlay { if let i = UIImage(contentsOfFile: Paths.thumb(p.id).path) { Image(uiImage: i).resizable().scaledToFill() } else { Theme.sunken } }
-            .clipShape(.rect(cornerRadius: Theme.tileRadius))
-            .overlay(alignment: .bottomLeading) {
-                Text(verbatim: "\(clock(p.media.duration))  ·  \(Int(p.media.width))×\(Int(p.media.height))  ·  \(Int(p.media.fps.rounded())) fps")
-                    .font(.caption.monospaced().weight(.medium)).padding(.horizontal, 12).padding(.vertical, 7).background(.black.opacity(0.6), in: .capsule).foregroundStyle(.white).padding(12)
+        HStack(alignment: .top, spacing: 12) {
+            CircleButton(symbol: "chevron.left", label: "Zurück") { nav.path.removeLast() }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(p.title).font(.title2.weight(.bold)).tracking(-0.4).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
+                Text(clipCount(p.clips.count)).font(.subheadline).foregroundStyle(Theme.ink2)
             }
+            Spacer(minLength: 0)
+            Menu {
+                Button("Eigener Clip", systemImage: "scissors") { newClip(p) }
+                if p.transcribed { Button("Transkript", systemImage: "text.quote") { transcript = true } }
+                if !p.clips.isEmpty, p.media.hasAudio { Button("Erneut analysieren", systemImage: "waveform") { withAnimation(Theme.spring) { again = true } } }
+                Button("Umbenennen", systemImage: "pencil") { title = p.title; renaming = true }
+            } label: {
+                Image(systemName: "ellipsis").font(.body.weight(.semibold)).frame(width: 44, height: 44).background(Theme.tile, in: .circle).overlay { Circle().strokeBorder(Theme.line) }
+            }
+            .accessibilityLabel("Mehr").accessibilityIdentifier("project-menu")
+        }
     }
 
     private func analyzeTile(_ p: Project) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(p.transcribed ? "Erneut analysieren" : "Clips finden").font(.headline)
+            Poster(project: p).frame(height: 170).clipShape(.rect(cornerRadius: 12)).overlay(alignment: .bottomLeading) { DurationTag(seconds: p.media.duration) }
+            Text(p.transcribed ? "Erneut analysieren" : "Clips finden").font(.title3.weight(.semibold))
             Text("Transkribiert das Video auf diesem Gerät und schlägt Stellen vor. Nichts wird hochgeladen.").font(.subheadline).foregroundStyle(Theme.ink2)
             SegmentPicker(options: [("de", "Deutsch"), ("en", "Englisch")], selection: .init(get: { p.language }, set: { l in store.update(id) { $0.language = l } }))
             if !p.media.hasAudio {
@@ -100,18 +132,16 @@ struct ProjectView: View {
             } else if support == .downloadable {
                 Text("Beim ersten Mal lädt iOS das Sprachmodell, danach geht es offline.").font(.footnote).foregroundStyle(Theme.ink2)
             }
-            HStack(spacing: 8) {
-                Button { analysis.start(id, store: store) } label: { Label("Analysieren", systemImage: "waveform") }.buttonStyle(.ink).disabled(!p.media.hasAudio || support == .unavailable)
-                Button { newClip(p) } label: { Label("Selbst schneiden", systemImage: "scissors") }.buttonStyle(PillOnTile()).accessibilityIdentifier("manual-clip")
-            }
+            Button { analysis.start(id, store: store) } label: { Label("Analysieren", systemImage: "waveform") }.buttonStyle(.inkWide).disabled(!p.media.hasAudio || support == .unavailable)
+            Button { newClip(p) } label: { Label("Selbst schneiden", systemImage: "scissors") }.buttonStyle(PillStyle(wide: true)).accessibilityIdentifier("manual-clip")
         }
-        .foregroundStyle(Theme.ink).frame(maxWidth: .infinity, alignment: .leading).tile(18)
+        .frame(maxWidth: .infinity, alignment: .leading).tile(16)
     }
 
     private func newClip(_ p: Project) {
-        let c = Clip(title: String(localized: "Eigener Clip"), edit: ClipEdit(segments: [TimeSpan(start: 0, end: p.media.duration)]))
-        store.update(id) { $0.clips.insert(c, at: 0) }
-        path.append(.editor(id, c.id))
+        let c = Clip(title: String(localized: "Eigener Clip"), edit: ClipEdit(segments: [TimeSpan(start: 0, end: p.media.duration)], captions: CaptionSettings(style: TemplateStore.defaultStyle)))
+        store.update(id) { $0.clips.append(c) }
+        nav.path.append(.editor(id, c.id))
     }
 
     private func steps(_ p: Project) -> some View {
@@ -132,7 +162,7 @@ struct ProjectView: View {
                 }
                 .frame(minHeight: 40).accessibilityElement(children: .combine)
             }
-            Button("Abbrechen") { analysis.cancel() }.buttonStyle(PillOnTile()).padding(.top, 8)
+            Button("Abbrechen") { analysis.cancel() }.buttonStyle(.soft).padding(.top, 8)
         }
         .animation(Theme.spring, value: analysis.step).tile(18)
     }
@@ -147,61 +177,56 @@ struct ProjectView: View {
     }
 
     @ViewBuilder private func clips(_ p: Project) -> some View {
-        if !p.clips.isEmpty {
-            Text("Clips").font(.title2.weight(.semibold)).tracking(-0.5).accessibilityAddTraits(.isHeader)
-            LazyVStack(spacing: 10) {
-                ForEach(p.clips) { c in
-                    Button { path.append(.editor(p.id, c.id)) } label: { ClipRow(project: p, clip: c) }
-                        .buttonStyle(PressStyle()).accessibilityIdentifier("clip-row")
-                        .contextMenu {
-                            Button("Duplizieren", systemImage: "plus.square.on.square") { store.update(p.id) { q in var d = c; d.id = UUID(); d.score = nil; q.clips.insert(d, at: 0) } }
-                            Button("Clip löschen", systemImage: "trash", role: .destructive) { store.update(p.id) { $0.clips.removeAll { $0.id == c.id } } }
-                        }
-                }
-            }
-        } else if p.transcribed {
-            Text("Keine passende Stelle gefunden. Du kannst das Video trotzdem selbst schneiden.").font(.subheadline).foregroundStyle(Theme.ink2)
+        Button { reviewing = true } label: { Label("Review starten", systemImage: "play.fill") }.buttonStyle(.inkWide).accessibilityIdentifier("review")
+        HStack(spacing: 10) {
+            Chip(label: "Alle", on: filter == .all) { withAnimation(Theme.spring) { filter = .all } }
+            Chip(label: "Offen", on: filter == .open) { withAnimation(Theme.spring) { filter = .open } }
+            Chip(label: "Freigegeben", on: filter == .approved) { withAnimation(Theme.spring) { filter = .approved } }
         }
-    }
-
-    private func transcript(_ p: Project) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Transkript").font(.title2.weight(.semibold)).tracking(-0.5).accessibilityAddTraits(.isHeader)
-            LazyVStack(alignment: .leading, spacing: 12) {
-                ForEach(SentenceSplitter.split(p.words), id: \.first) { s in
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Text(clock(s.span.start)).font(.caption.monospaced()).foregroundStyle(Theme.ink3).frame(width: 46, alignment: .leading)
-                        Text(s.text).font(.subheadline).textSelection(.enabled)
+        .sensoryFeedback(.selection, trigger: filter)
+        let shown = p.clips.enumerated().filter { filter == .all || (filter == .open ? $0.element.review == .open : $0.element.review == .approved) }
+        if shown.isEmpty { Text(filter == .open ? "Alles entschieden." : "Noch nichts freigegeben.").font(.subheadline).foregroundStyle(Theme.ink2) }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 158), spacing: 12)], spacing: 12) {
+            ForEach(shown, id: \.element.id) { i, c in
+                ClipCard(project: p, clip: c, rank: i + 1) { store.update(p.id) { $0.clips[i].review = c.review == .approved ? .open : .approved } } open: { nav.path.append(.editor(p.id, c.id)) }
+                    .contextMenu {
+                        Button("Duplizieren", systemImage: "plus.square.on.square") { store.update(p.id) { q in var d = c; d.id = UUID(); d.score = nil; d.review = .open; q.clips.append(d) } }
+                        Button("Clip löschen", systemImage: "trash", role: .destructive) { store.update(p.id) { $0.clips.removeAll { $0.id == c.id } } }
                     }
-                    .accessibilityElement(children: .combine)
-                }
             }
-            .foregroundStyle(Theme.ink).tile(18)
         }
     }
 }
 
-struct ClipRow: View {
+struct ClipCard: View {
     var project: Project
     var clip: Clip
+    var rank: Int
+    var toggle: () -> Void
+    var open: () -> Void
+
     var body: some View {
-        HStack(spacing: 14) {
-            Thumb(project: project, time: clip.edit.segments.first.map { $0.start + min(1, $0.duration / 2) } ?? 0)
-                .frame(width: 58, height: 92).clipShape(.rect(cornerRadius: 14))
-            VStack(alignment: .leading, spacing: 6) {
-                Text(clip.title).font(.subheadline.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
-                Text(verbatim: "\(clock(clip.edit.segments.first?.start ?? 0))  ·  \(Int(TimeMap(clip.edit.segments).total.rounded())) s").font(.caption.monospaced()).foregroundStyle(Theme.ink2)
-                Flow(spacing: 5) {
-                    ForEach(clip.reasons.prefix(3), id: \.self) { r in
-                        Text(Self.reason(r)).font(.caption2.weight(.medium)).padding(.horizontal, 8).padding(.vertical, 4).background(Theme.card, in: .capsule)
-                    }
+        Button(action: open) {
+            VStack(alignment: .leading, spacing: 0) {
+                Thumb(project: project, time: clip.edit.segments.first.map { $0.start + min(1, $0.duration / 2) } ?? 0, height: 640).aspectRatio(0.89, contentMode: .fit)
+                    .overlay(alignment: .bottomLeading) { DurationTag(seconds: TimeMap(clip.edit.segments).total) }
+                    .overlay(alignment: .topLeading) { Text(verbatim: "#\(rank)").font(.footnote.weight(.bold)).foregroundStyle(Theme.onInk).padding(.horizontal, 10).padding(.vertical, 4).background(.white, in: .capsule).padding(9) }
+                    .opacity(clip.review == .rejected ? 0.35 : 1)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(clip.title).font(.subheadline.weight(.semibold)).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
+                    Group { if clip.review == .rejected { Text("Verworfen") } else if let r = clip.reasons.first { Text(Self.reason(r)) } else { Text("Eigener Schnitt") } }.font(.caption).foregroundStyle(Theme.ink2).lineLimit(1)
                 }
+                .padding(12).frame(maxWidth: .infinity, alignment: .leading)
             }
-            Spacer(minLength: 0)
-            if let s = clip.score { Text(verbatim: "\(s)").font(.title3.monospacedDigit().weight(.semibold)).accessibilityLabel("Bewertung \(s) von 100") }
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink3).accessibilityHidden(true)
+            .foregroundStyle(Theme.ink).clipShape(.rect(cornerRadius: 16)).panel(16).accessibilityElement(children: .combine)
         }
-        .foregroundStyle(Theme.ink).tile(12).accessibilityElement(children: .combine)
+        .buttonStyle(PressStyle()).accessibilityIdentifier("clip-card")
+        .overlay(alignment: .topTrailing) {
+            Button(action: toggle) {
+                Image(systemName: clip.review == .approved ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(.white).shadow(color: .black.opacity(0.6), radius: 3).frame(width: 44, height: 44).contentShape(.rect)
+            }
+            .accessibilityLabel(clip.review == .approved ? "Freigabe zurücknehmen" : "Freigeben").accessibilityIdentifier("approve-\(rank)").sensoryFeedback(.success, trigger: clip.review == .approved)
+        }
     }
 
     static func reason(_ r: String) -> LocalizedStringKey {
@@ -217,5 +242,26 @@ struct ClipRow: View {
         case "energy": "Lebhafter Ton"
         default: LocalizedStringKey(r)
         }
+    }
+}
+
+struct TranscriptSheet: View {
+    var words: [Word]
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 14) {
+                HStack { Text("Transkript").font(.title2.weight(.bold)); Spacer(); CircleButton(symbol: "xmark", label: "Schließen") { dismiss() } }
+                ForEach(SentenceSplitter.split(words), id: \.first) { s in
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(clock(s.span.start)).font(.caption.monospacedDigit()).foregroundStyle(Theme.ink3).frame(width: 46, alignment: .leading)
+                        Text(s.text).font(.subheadline).textSelection(.enabled)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .foregroundStyle(Theme.ink).padding(24)
+        }
+        .presentationBackground(Color(white: 0.09))
     }
 }

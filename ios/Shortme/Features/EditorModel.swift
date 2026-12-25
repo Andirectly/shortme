@@ -40,9 +40,8 @@ final class EditorModel {
     var clip: Clip? { store.project(projectID)?.clips.first { $0.id == clipID } }
     var map: TimeMap { TimeMap(edit.segments) }
     var duration: Double { map.total }
-    /// Wörter dieses Clips (Quellzeit) und Untertitelzeilen (Ausgabezeit). Nur bei Änderungen neu berechnet, nicht bei jedem Bild.
+    /// Wörter dieses Clips (Quellzeit) in Quellreihenfolge. Nur bei Änderungen neu berechnet, nicht bei jedem Bild.
     private(set) var words: [Word] = []
-    private(set) var lines: [CaptionLine] = []
     var currentWord: Int? {
         let t = map.source(atOutput: time)
         return words.last { $0.start <= t + 0.02 }?.id
@@ -50,7 +49,8 @@ final class EditorModel {
 
     // MARK: Lebenszyklus
 
-    func open() {
+    func open(autoplay: Bool = false) {
+        playing = autoplay
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
         observer = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 30), queue: .main) { [weak self] t in
             MainActor.assumeIsolated { if let self, self.playing { self.time = min(t.seconds, self.duration) } }
@@ -150,7 +150,6 @@ final class EditorModel {
         reload?.cancel()
         let e = edit, p = project, l = levels
         words = p.words.filter { w in e.segments.contains { $0.contains((w.start + w.end) / 2) } }
-        lines = e.captions.enabled ? CaptionLayout.lines(TimeMap(e.segments).words(words), style: e.captions.style, frame: e.crop.aspect.size) : []
         let sameMedia = built.map { $0.segments == e.segments && $0.audio == e.audio } ?? false
         // Beim Ziehen an Schnittkanten zeigt der Player das Quellbild (scrubSource), erst danach wird neu zusammengesetzt
         if gesture != nil, !sameMedia { return }

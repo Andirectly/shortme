@@ -19,7 +19,8 @@ Geprüft auf GitHub-Runner `macos-26` (macOS 26.7.3, Xcode 26.6, Swift 6.3.3, iO
 | Handkorrektur | PASS (Logik), NOT TESTED (Geste) | `testReframeCutsHardAtShotAndHonoursOverride` |
 | Hochkant gefilmt, variable Bildrate, Ton mit Versatz | PASS | `testRotatedAndVariableFrameRateSource`, `testAudioExtractionKeepsTimeOffset` |
 | Abbruch, Fehler, wenig Speicher | PASS / PASS / NOT TESTED | `testCancelLeavesNothingBehind`; Speicherprüfung nur im Code |
-| Keine Cloud | PASS | kein Netzwerkcode; iOS lädt nur sein Sprachmodell einmalig |
+| Keine Cloud | PASS | Netz nur für einen Video-Link, den du selbst einfügst, und für das einmalige Sprachmodell von iOS |
+| Video-Link laden | PARTIAL | Prüfung des Links: `testLinks`; echter Download NOT TESTED. YouTube/Twitch gehen auf dem iPhone nicht, die App sagt das |
 | Reproduzierbarer Bau | PASS | BUILD.md, CI |
 | Signierte IPA | NOT TESTED | braucht deine Apple-ID: `scripts/archive.sh` |
 | Tempo, RAM, Wärme, Akku, lange Clips auf dem Gerät | NOT TESTED | kein Gerät verbunden |
@@ -37,4 +38,4 @@ A Import/Schnitt/Export: fertig · B Transkript/Pausen/Vorschläge: fertig · C 
 - **Bild:** Vision-Gesichtsrechtecke 5×/s statt LR-ASD; Kameraschnitte aus jedem Bild.
 - **Rendern:** eigener `AVVideoCompositing` mit Core Image, Untertitel mit Core Text; HDR wird nach SDR gewandelt.
 - **Mindestversion iOS 26**, weil die Sprach-API erst dort existiert.
-- **Oberfläche:** Farbwerte, Balken-Regler und Formatwähler nach Bencho (MIT); Karten, Schrittliste und Zweiton-Überschriften angelehnt an HorizonX, affectUI und Arc UI. Kein fremder Code übernommen.
+- **Oberfläche:** nach dem Entwurf des Nutzers: dunkel, Glasflächen, Reiter Start/Projekte/Vorlagen/Mehr, Review, Editor mit vier Werkzeugen. Balken-Regler und Formatwähler nach Bencho (MIT). Kein fremder Code übernommen.

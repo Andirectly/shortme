@@ -1,40 +1,23 @@
 import SwiftUI
 import UIKit
 
-/// Farbwerte nach bencho.dev/tokens.css (MIT, © 2026 Lorenzo Cabra), hell und dunkel.
+/// Dunkel mit Glasflächen wie die Desktop-App (src/renderer/src/shortme/tokens.css).
 enum Theme {
-    private static func dyn(_ light: UInt32, _ dark: UInt32) -> Color {
-        Color(UIColor { t in
-            let h = t.userInterfaceStyle == .dark ? dark : light
-            return UIColor(red: CGFloat(h >> 16 & 255) / 255, green: CGFloat(h >> 8 & 255) / 255, blue: CGFloat(h & 255) / 255, alpha: 1)
-        })
-    }
-    static let bg = dyn(0xFFFFFF, 0x000000)
-    static let tile = dyn(0xF1F1F0, 0x141414)
-    static let card = dyn(0xFFFFFF, 0x202020)
-    static let sunken = dyn(0xE6E5E1, 0x2B2B2B)
-    static let ink = dyn(0x17181A, 0xFFFFFF)
-    static let ink2 = dyn(0x5C5B56, 0xB4B4B4)
-    static let ink3 = dyn(0x6F6E68, 0x9A9A9A)
-    static let onInk = dyn(0xFFFFFF, 0x0E0F11)
-    static let line = dyn(0xE3E2DE, 0x2A2A2A)
+    static let bg = Color(red: 0.024, green: 0.024, blue: 0.031)
+    static let tile = Color.white.opacity(0.07)
+    static let card = Color.white.opacity(0.12)
+    static let sunken = Color.white.opacity(0.09)
+    static let ink = Color.white.opacity(0.96)
+    static let ink2 = Color.white.opacity(0.64)
+    static let ink3 = Color.white.opacity(0.46)
+    static let onInk = Color(red: 0.04, green: 0.04, blue: 0.05)
+    static let line = Color.white.opacity(0.14)
     /// Einziger Akzent: Auswahl und Schnittrahmen.
-    static let trim = Color(red: 1, green: 0.74, blue: 0.09)
-    static let danger = dyn(0xB8431C, 0xFF7A4D)
+    static let trim = Color(red: 1, green: 0.84, blue: 0.04)
+    static let danger = Color(red: 1, green: 0.48, blue: 0.36)
 
-    static let tileRadius = 28.0, cardRadius = 20.0, gutter = 16.0
+    static let tileRadius = 20.0, cardRadius = 14.0, gutter = 18.0
     static let spring = Animation.spring(duration: 0.35, bounce: 0.18)
-}
-
-/// Überschrift aus dünner und fetter Schrift.
-struct DuoTitle: View {
-    var light: LocalizedStringKey
-    var bold: LocalizedStringKey
-    var body: some View {
-        (Text(light).fontWeight(.light) + Text(verbatim: "\n") + Text(bold).fontWeight(.bold))
-            .font(.largeTitle).tracking(-1.2).foregroundStyle(Theme.ink)
-            .accessibilityAddTraits(.isHeader)
-    }
 }
 
 struct PressStyle: ButtonStyle {
@@ -54,7 +37,7 @@ struct PillStyle: ButtonStyle {
             .font(.subheadline.weight(.semibold)).lineLimit(1)
             .padding(.horizontal, 18).frame(minHeight: 44).frame(maxWidth: wide ? .infinity : nil)
             .foregroundStyle(kind == .ink ? Theme.onInk : kind == .danger ? Theme.danger : Theme.ink)
-            .background(kind == .ink ? Theme.ink : Theme.tile, in: .capsule)
+            .background(kind == .ink ? Theme.ink : Theme.tile, in: .capsule).overlay { if kind != .ink { Capsule().strokeBorder(Theme.line) } }
             .opacity(enabled ? 1 : 0.4)
             .scaleEffect(c.isPressed ? 0.96 : 1).animation(.spring(duration: 0.2), value: c.isPressed)
     }
@@ -76,15 +59,16 @@ struct CircleButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol).font(.body.weight(.semibold)).frame(width: 44, height: 44)
-                .foregroundStyle(filled ? Theme.onInk : Theme.ink).background(filled ? Theme.ink : Theme.tile, in: .circle)
+                .foregroundStyle(filled ? Theme.onInk : Theme.ink).background(filled ? Theme.ink : Theme.tile, in: .circle).overlay { if !filled { Circle().strokeBorder(Theme.line) } }
         }
         .buttonStyle(PressStyle()).opacity(enabled ? 1 : 0.35).accessibilityLabel(label)
     }
 }
 
 extension View {
-    func tile(_ padding: Double = 16) -> some View { self.padding(padding).background(Theme.tile, in: .rect(cornerRadius: Theme.tileRadius)) }
-    func innerCard(_ padding: Double = 14) -> some View { self.padding(padding).background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius)) }
+    func tile(_ padding: Double = 16) -> some View { self.padding(padding).panel(Theme.tileRadius) }
+    /// Glasfläche mit feiner Kante.
+    func panel(_ radius: Double) -> some View { background(Theme.tile, in: .rect(cornerRadius: radius)).overlay { RoundedRectangle(cornerRadius: radius).strokeBorder(Theme.line).allowsHitTesting(false) } }
 }
 
 /// Umschalter mit gleitender Fläche.
@@ -97,9 +81,9 @@ struct SegmentPicker<T: Hashable>: View {
             ForEach(options, id: \.value) { o in
                 Button { withAnimation(Theme.spring) { selection = o.value } } label: {
                     Text(o.label).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                        .foregroundStyle(selection == o.value ? Theme.ink : Theme.ink3)
+                        .foregroundStyle(selection == o.value ? Theme.onInk : Theme.ink2)
                         .frame(maxWidth: .infinity, minHeight: 36).contentShape(.rect)
-                        .background { if selection == o.value { Capsule().fill(Theme.card).matchedGeometryEffect(id: "thumb", in: ns) } }
+                        .background { if selection == o.value { Capsule().fill(Theme.ink).matchedGeometryEffect(id: "thumb", in: ns) } }
                 }
                 .buttonStyle(.plain).accessibilityAddTraits(selection == o.value ? .isSelected : [])
             }
@@ -205,9 +189,23 @@ struct Flow: Layout {
     }
 }
 
+/// Filterpille wie „Alle / Offen / Freigegeben“.
+struct Chip: View {
+    var label: LocalizedStringKey
+    var on: Bool
+    var action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Text(label).font(.footnote.weight(.semibold)).padding(.horizontal, 18).frame(minHeight: 36).foregroundStyle(on ? Theme.onInk : Theme.ink)
+                .background(on ? Theme.ink : Theme.tile, in: .capsule).overlay { if !on { Capsule().strokeBorder(Theme.line) } }.contentShape(.rect)
+        }
+        .buttonStyle(PressStyle()).accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
 func clock(_ t: Double, tenths: Bool = false) -> String {
     let t = max(0, tenths ? (t * 10).rounded(.down) / 10 : t.rounded(.down))
     let m = Int(t) / 60, s = Int(t) % 60
-    let base = m >= 60 ? String(format: "%d:%02d:%02d", m / 60, m % 60, s) : String(format: "%d:%02d", m, s)
+    let base = m >= 60 ? String(format: "%d:%02d:%02d", m / 60, m % 60, s) : String(format: "%02d:%02d", m, s)
     return tenths ? base + String(format: ",%d", Int((t * 10).rounded()) % 10) : base
 }

@@ -30,33 +30,41 @@ struct PlayerSurface: UIViewRepresentable {
 }
 
 struct EditorView: View {
-    enum Tool: String, CaseIterable { case cut, text, style, frame, audio }
+    enum Tool: String, CaseIterable { case cut, text, style, frame }
     @Bindable var model: EditorModel
-    @State private var tool = Tool.cut
+    /// nil = große Vorschau ohne offenes Werkzeug.
+    @State private var tool: Tool?
     @State private var exporting = false
+    @State private var fullscreen = false
     @State private var dragStart: CGPoint?
     @State private var zoomStart: Double?
     @Environment(\.dismiss) private var dismiss
-    @Namespace private var ns
+
+    private var number: Int { (model.project.clips.firstIndex { $0.id == model.clipID } ?? 0) + 1 }
 
     var body: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 8) {
-                CircleButton(symbol: "chevron.left", label: "Zurück") { dismiss() }
-                Spacer()
-                CircleButton(symbol: "arrow.uturn.backward", label: "Rückgängig") { model.undo() }.disabled(model.undoStack.isEmpty).accessibilityIdentifier("undo")
-                CircleButton(symbol: "arrow.uturn.forward", label: "Wiederholen") { model.redo() }.disabled(model.redoStack.isEmpty).accessibilityIdentifier("redo")
-                Button("Export") { model.pause(); exporting = true }.buttonStyle(.ink).accessibilityIdentifier("export")
+        VStack(spacing: 14) {
+            ZStack {
+                Text("Clip \(number)").font(.headline)
+                HStack {
+                    CircleButton(symbol: "chevron.left", label: "Zurück") { dismiss() }
+                    Spacer()
+                    Button("Exportieren") { model.pause(); exporting = true }.buttonStyle(.ink).accessibilityIdentifier("export")
+                }
             }
-            .padding(.horizontal, Theme.gutter)
             preview
             transport
             TimelineView(model: model)
-            panel
+            if tool != nil { panel.transition(.move(edge: .bottom).combined(with: .opacity)) }
             tools
         }
-        .background(Theme.bg).toolbar(.hidden, for: .navigationBar)
+        .foregroundStyle(Theme.ink).padding(.horizontal, Theme.gutter).padding(.bottom, 4).background(Theme.bg)
+        .toolbar(.hidden, for: .navigationBar).toolbar(.hidden, for: .tabBar)
         .sheet(isPresented: $exporting) { if let c = model.clip { ExportSheet(editor: model, clip: c) } }
+        .fullScreenCover(isPresented: $fullscreen) {
+            PlayerSurface(player: model.player).ignoresSafeArea().background(.black).contentShape(.rect).onTapGesture { model.toggle() }
+                .overlay(alignment: .topTrailing) { CircleButton(symbol: "xmark", label: "Schließen") { fullscreen = false }.padding() }
+        }
     }
 
     private var preview: some View {
@@ -64,8 +72,9 @@ struct EditorView: View {
         return GeometryReader { g in
             PlayerSurface(player: model.player)
                 .aspectRatio(size.width / size.height, contentMode: .fit)
-                .clipShape(.rect(cornerRadius: 18))
-                .overlay { if tool == .frame { grid.clipShape(.rect(cornerRadius: 18)) } }
+                .clipShape(.rect(cornerRadius: 16))
+                .overlay { if tool == .frame { grid.clipShape(.rect(cornerRadius: 16)) } }
+                .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.line) }
                 .contentShape(.rect)
                 .onTapGesture { model.toggle() }
                 .gesture(cropDrag(g.size, size), isEnabled: tool == .frame && model.edit.crop.mode != .fit)
@@ -73,7 +82,7 @@ struct EditorView: View {
                 .animation(Theme.spring, value: size.width / size.height)
                 .overlay(alignment: .top) { status.fixedSize(horizontal: model.error == nil, vertical: true).padding(10) }
         }
-        .padding(.horizontal, Theme.gutter).layoutPriority(1)
+        .layoutPriority(1)
         .accessibilityElement(children: .contain).accessibilityLabel("Vorschau").accessibilityIdentifier("preview")
     }
 
@@ -115,50 +124,58 @@ struct EditorView: View {
     }
 
     private var transport: some View {
-        HStack {
-            Text(clock(model.time, tenths: true)).foregroundStyle(Theme.ink).frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("time")
-            CircleButton(symbol: model.playing ? "pause.fill" : "play.fill", label: model.playing ? "Pause" : "Abspielen", filled: true) { model.toggle() }.accessibilityIdentifier("play")
-            Text(clock(model.duration, tenths: true)).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity, alignment: .trailing).accessibilityIdentifier("duration")
+        HStack(spacing: 10) {
+            CircleButton(symbol: model.playing ? "pause.fill" : "play.fill", label: model.playing ? "Pause" : "Abspielen") { model.toggle() }.accessibilityIdentifier("play")
+            HStack(spacing: 5) {
+                Text(clock(model.time)).foregroundStyle(Theme.ink).accessibilityIdentifier("time")
+                Text(verbatim: "/").accessibilityHidden(true)
+                Text(clock(model.duration)).accessibilityIdentifier("duration")
+            }
+            .font(.subheadline.monospacedDigit().weight(.medium)).foregroundStyle(Theme.ink2)
+            Spacer()
+            CircleButton(symbol: "arrow.uturn.backward", label: "Rückgängig") { model.undo() }.disabled(model.undoStack.isEmpty).accessibilityIdentifier("undo")
+            CircleButton(symbol: "arrow.uturn.forward", label: "Wiederholen") { model.redo() }.disabled(model.redoStack.isEmpty).accessibilityIdentifier("redo")
+            CircleButton(symbol: "arrow.up.left.and.arrow.down.right", label: "Vollbild") { fullscreen = true }
         }
-        .font(.footnote.monospaced().weight(.medium)).padding(.horizontal, Theme.gutter)
     }
 
     private var tools: some View {
         HStack(spacing: 0) {
             ForEach(Tool.allCases, id: \.self) { t in
-                Button { withAnimation(Theme.spring) { tool = t } } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: symbol(t)).font(.body.weight(.medium)).frame(height: 22)
-                        Text(name(t)).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                let on = tool == t
+                Button { withAnimation(Theme.spring) { tool = on ? nil : t } } label: {
+                    VStack(spacing: 5) {
+                        Image(systemName: symbol(t)).font(.title3.weight(on ? .semibold : .regular)).frame(height: 24)
+                        Text(name(t)).font(.caption.weight(on ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.7)
                     }
-                    .foregroundStyle(tool == t ? Theme.onInk : Theme.ink2).frame(maxWidth: .infinity, minHeight: 50)
-                    .background { if tool == t { RoundedRectangle(cornerRadius: 20).fill(Theme.ink).matchedGeometryEffect(id: "tool", in: ns) } }
+                    .foregroundStyle(on || tool == nil ? Theme.ink : Theme.ink3).frame(maxWidth: .infinity, minHeight: 58).contentShape(.rect)
                 }
-                .buttonStyle(.plain).accessibilityAddTraits(tool == t ? .isSelected : []).accessibilityIdentifier("tool-\(t.rawValue)")
+                .buttonStyle(PressStyle()).accessibilityAddTraits(on ? .isSelected : []).accessibilityIdentifier("tool-\(t.rawValue)")
             }
         }
-        .padding(5).background(Theme.tile, in: .rect(cornerRadius: 25)).padding(.horizontal, Theme.gutter).sensoryFeedback(.selection, trigger: tool)
+        .padding(.vertical, 6).padding(.horizontal, 8).glassEffect(.regular, in: .rect(cornerRadius: 26)).sensoryFeedback(.selection, trigger: tool)
     }
 
-    private func symbol(_ t: Tool) -> String { switch t { case .cut: "scissors"; case .text: "text.quote"; case .style: "textformat"; case .frame: "crop"; case .audio: "waveform" } }
-    private func name(_ t: Tool) -> LocalizedStringKey { switch t { case .cut: "Schnitt"; case .text: "Text"; case .style: "Stil"; case .frame: "Bild"; case .audio: "Ton" } }
+    private func symbol(_ t: Tool) -> String { switch t { case .cut: "scissors"; case .text: "textformat"; case .style: "slider.horizontal.3"; case .frame: "rectangle" } }
+    private func name(_ t: Tool) -> LocalizedStringKey { switch t { case .cut: "Schnitt"; case .text: "Text"; case .style: "Stil"; case .frame: "Format" } }
 
     private var panel: some View {
-        Group {
+        ZStack(alignment: .top) {
             switch tool {
             case .cut: CutPanel(model: model)
             case .text: TextPanel(model: model)
             case .style: StylePanel(model: model)
             case .frame: FramePanel(model: model)
-            case .audio: AudioPanel(model: model)
+            case nil: EmptyView()
             }
         }
-        .frame(height: tool == .cut ? 122 : 196, alignment: .top)
+        .frame(height: tool == .cut ? 116 : 200, alignment: .top).padding(.horizontal, -Theme.gutter)
     }
 }
 
 struct CutPanel: View {
     var model: EditorModel
+    @State private var audio = false
     var body: some View {
         VStack(spacing: 10) {
         ScrollView(.horizontal) {
@@ -166,6 +183,7 @@ struct CutPanel: View {
                 action("Teilen", "square.split.2x1") { model.split() }.accessibilityIdentifier("split")
                 action("Löschen", "trash") { model.deleteSelected() }.disabled(model.selected == nil || model.edit.segments.count < 2).accessibilityIdentifier("delete")
                 action("Pausen raus", "waveform.path.badge.minus") { model.removeSilence() }.disabled(model.words.count < 3).accessibilityIdentifier("silence")
+                action("Ton", "speaker.wave.2") { model.pause(); audio = true }.accessibilityIdentifier("audio")
                 action("Nach links", "arrow.left") { model.moveSelected(-1) }.disabled((model.selected ?? 0) == 0)
                 action("Nach rechts", "arrow.right") { model.moveSelected(1) }.disabled(model.selected.map { $0 >= model.edit.segments.count - 1 } ?? true)
             }
@@ -175,6 +193,7 @@ struct CutPanel: View {
         Text(model.selected == nil ? "Tippe ein Stück an, um es zu bearbeiten." : "Zieh an den gelben Kanten zum Kürzen.")
             .font(.footnote).foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, Theme.gutter).frame(maxWidth: .infinity, alignment: .leading)
         }
+        .sheet(isPresented: $audio) { AudioPanel(model: model).padding(.top, 28).foregroundStyle(Theme.ink).presentationDetents([.height(330)]).presentationBackground(Color(white: 0.09)) }
     }
     private func action(_ name: LocalizedStringKey, _ symbol: String, _ run: @escaping () -> Void) -> some View { ActionTile(name: name, symbol: symbol, run: run) }
 }
@@ -191,7 +210,7 @@ struct ActionTile: View {
                 Image(systemName: symbol).font(.title3.weight(.medium)).frame(height: 26)
                 Text(name).font(.caption.weight(.semibold))
             }
-            .frame(minWidth: 84).frame(height: 84).padding(.horizontal, 6).foregroundStyle(Theme.ink).background(Theme.tile, in: .rect(cornerRadius: 22))
+            .frame(minWidth: 84).frame(height: 84).padding(.horizontal, 6).foregroundStyle(Theme.ink).panel(18)
         }
         .buttonStyle(PressStyle()).opacity(enabled ? 1 : 0.4).sensoryFeedback(.impact(weight: .light), trigger: taps)
     }
@@ -227,7 +246,7 @@ struct TextPanel: View {
                         }
                         .padding(14)
                     }
-                    .background(Theme.tile, in: .rect(cornerRadius: Theme.tileRadius)).padding(.horizontal, Theme.gutter)
+                    .panel(Theme.tileRadius).padding(.horizontal, Theme.gutter)
                     .onChange(of: current) { _, c in if model.playing, let c { withAnimation(.easeOut(duration: 0.25)) { r.scrollTo(c, anchor: .center) } } }
                 }
             }
@@ -249,7 +268,7 @@ struct WordSheet: View {
             stepper("Ende", $word.end, (word.start + 0.04)...(word.start + 5))
             Button("Übernehmen") { save(word); dismiss() }.buttonStyle(.inkWide).disabled(original.text.trimmingCharacters(in: .whitespaces).isEmpty)
         }
-        .padding(24).presentationDetents([.height(380)]).presentationBackground(Theme.bg)
+        .padding(24).foregroundStyle(Theme.ink).presentationDetents([.height(380)]).presentationBackground(Color(white: 0.09))
     }
     private func stepper(_ l: LocalizedStringKey, _ v: Binding<Double>, _ r: ClosedRange<Double>) -> some View {
         HStack {
@@ -265,15 +284,18 @@ struct WordSheet: View {
 
 struct StylePanel: View {
     var model: EditorModel
+    @Environment(TemplateStore.self) private var templates
+    @State private var naming = false
+    @State private var name = ""
     static let colors: [UInt32] = [0xFFFFFF, 0xFFD60A, 0xFF7A1A, 0xFF4D6D, 0x2F6BFF, 0x35C759, 0xD27CF2, 0x17181A]
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Toggle("Untertitel", isOn: .init(get: { model.edit.captions.enabled }, set: { v in model.apply { $0.captions.enabled = v } })).font(.subheadline.weight(.semibold)).tint(Theme.ink)
+                Toggle("Untertitel", isOn: .init(get: { model.edit.captions.enabled }, set: { v in model.apply { $0.captions.enabled = v } })).font(.subheadline.weight(.semibold)).tint(Color(white: 0.55))
                 if model.edit.captions.enabled {
                     ScrollView(.horizontal) {
-                        HStack(spacing: 8) { ForEach(CaptionStyle.presets) { p in preset(p) } }.padding(.horizontal, Theme.gutter)
+                        HStack(spacing: 8) { ForEach(templates.all) { p in preset(p) } }.padding(.horizontal, Theme.gutter)
                     }
                     .scrollIndicators(.hidden).padding(.horizontal, -Theme.gutter)
                     slider("Größe", \.size, 36...130) { "\(Int($0))" }
@@ -291,13 +313,23 @@ struct StylePanel: View {
                     }
                     row("Erscheinen") { SegmentPicker(options: [(.none, "Ohne"), (.fade, "Blende"), (.pop, "Pop"), (.slideUp, "Hoch")], selection: bind(\.appear)) }
                     row("Aktives Wort") { SegmentPicker(options: [(.none, "Ohne"), (.color, "Farbe"), (.box, "Fläche")], selection: bind(\.active)) }
-                    Toggle("Großbuchstaben", isOn: bind(\.upper)).font(.subheadline).tint(Theme.ink)
-                    Toggle("Wort für Wort", isOn: bind(\.wordByWord)).font(.subheadline).tint(Theme.ink)
+                    Button { name = ""; naming = true } label: { Label("Als Vorlage sichern", systemImage: "square.3.layers.3d") }.buttonStyle(.soft)
+                    Toggle("Großbuchstaben", isOn: bind(\.upper)).font(.subheadline).tint(Color(white: 0.55))
+                    Toggle("Wort für Wort", isOn: bind(\.wordByWord)).font(.subheadline).tint(Color(white: 0.55))
                 }
             }
             .padding(.horizontal, Theme.gutter).padding(.bottom, 12)
         }
         .scrollIndicators(.hidden)
+        .alert("Als Vorlage sichern", isPresented: $naming) {
+            TextField("Name", text: $name)
+            Button("Sichern") {
+                let n = name.trimmingCharacters(in: .whitespaces)
+                let t = templates.save(model.edit.captions.style, name: n.isEmpty ? String(localized: "Meine Vorlage") : n)
+                model.apply { $0.captions.style = t }
+            }
+            Button("Abbrechen", role: .cancel) {}
+        }
     }
 
     private func bind<T>(_ k: WritableKeyPath<CaptionStyle, T>) -> Binding<T> { .init(get: { model.edit.captions.style[keyPath: k] }, set: { v in model.apply { $0.captions.style[keyPath: k] = v } }) }
@@ -326,14 +358,15 @@ struct StylePanel: View {
         return Button { withAnimation(Theme.spring) { model.apply { $0.captions.style = p } } } label: {
             VStack(spacing: 8) {
                 CaptionSample(style: p).frame(width: 120, height: 62).clipShape(.rect(cornerRadius: 14))
-                Text(Self.name(p.id)).font(.caption.weight(.semibold)).foregroundStyle(Theme.ink)
+                Text(Self.name(p)).font(.caption.weight(.semibold)).foregroundStyle(Theme.ink)
             }
-            .padding(8).background(Theme.tile, in: .rect(cornerRadius: 20)).overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(on ? Theme.trim : .clear, lineWidth: 2.5))
+            .padding(8).panel(18).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(on ? Theme.ink : .clear, lineWidth: 2))
         }
         .buttonStyle(PressStyle()).accessibilityAddTraits(on ? .isSelected : []).accessibilityIdentifier("preset-\(p.id)")
     }
-    static func name(_ id: String) -> LocalizedStringKey {
-        switch id { case "clean": "Klar"; case "social": "Social"; case "highlight": "Markiert"; case "cinematic": "Kino"; case "kinetic": "Kinetisch"; default: LocalizedStringKey(id) }
+    static func name(_ s: CaptionStyle) -> LocalizedStringKey {
+        if let n = s.name { return LocalizedStringKey(n) }
+        switch s.id { case "clean": "Klar"; case "social": "Social"; case "highlight": "Markiert"; case "cinematic": "Kino"; case "kinetic": "Kinetisch"; default: LocalizedStringKey(s.id) }
     }
 }
 
@@ -345,7 +378,7 @@ struct CaptionSample: View {
         let text = [String(localized: "Dein"), String(localized: "Text"), String(localized: "hier")]
         let words = text.enumerated().map { Word(id: $0.offset, text: $0.element, start: Double($0.offset), end: Double($0.offset) + 0.9) }
         ZStack {
-            Color(white: 0.32)
+            LinearGradient(colors: [Color(red: 0.16, green: 0.12, blue: 0.34), Color(red: 0.05, green: 0.05, blue: 0.1)], startPoint: .topLeading, endPoint: .bottomTrailing)
             if let l = CaptionLayout.lines(words, style: style, frame: frame).first,
                let i = CaptionRenderer.draw(CaptionAnimator.frame(l, style: style, at: min(l.end - 0.01, 2.5)), style: style, frame: frame) {
                 // Zeile auf die Kachelbreite einpassen
@@ -370,7 +403,7 @@ struct FramePanel: View {
                             RoundedRectangle(cornerRadius: 4).strokeBorder(on ? Theme.onInk : Theme.ink, lineWidth: 2).frame(width: 22 * r, height: 22 / r).frame(height: 32)
                             Text(verbatim: a.rawValue).font(.caption.monospacedDigit().weight(.semibold))
                         }
-                        .foregroundStyle(on ? Theme.onInk : Theme.ink).frame(maxWidth: .infinity, minHeight: 68).background(on ? Theme.ink : Theme.tile, in: .rect(cornerRadius: 20))
+                        .foregroundStyle(on ? Theme.onInk : Theme.ink).frame(maxWidth: .infinity, minHeight: 68).background(on ? Theme.ink : Theme.tile, in: .rect(cornerRadius: 16)).overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.line) }
                     }
                     .buttonStyle(PressStyle()).accessibilityAddTraits(on ? .isSelected : []).accessibilityIdentifier("aspect-\(a.rawValue)")
                 }
@@ -383,7 +416,7 @@ struct FramePanel: View {
                     Button("Zurücksetzen") { model.apply { $0.crop.overrides = [] } }.font(.footnote.weight(.semibold)).frame(minHeight: 32)
                 }
             }
-            Toggle("Bild bei Schnitten leicht zoomen", isOn: .init(get: { model.edit.crop.punchIn }, set: { v in model.apply { $0.crop.punchIn = v } })).font(.subheadline).tint(Theme.ink).disabled(model.edit.crop.mode == .fit)
+            Toggle("Bild bei Schnitten leicht zoomen", isOn: .init(get: { model.edit.crop.punchIn }, set: { v in model.apply { $0.crop.punchIn = v } })).font(.subheadline).tint(Color(white: 0.55)).disabled(model.edit.crop.mode == .fit)
         }
         .padding(.horizontal, Theme.gutter)
     }
@@ -402,7 +435,7 @@ struct AudioPanel: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Toggle("Lautstärke angleichen", isOn: .init(get: { model.edit.audio.normalize }, set: { v in model.apply { $0.audio.normalize = v } })).font(.subheadline.weight(.semibold)).tint(Theme.ink)
+                Toggle("Lautstärke angleichen", isOn: .init(get: { model.edit.audio.normalize }, set: { v in model.apply { $0.audio.normalize = v } })).font(.subheadline.weight(.semibold)).tint(Color(white: 0.55))
                 WakeSlider(label: "Stimme", value: .init(get: { model.edit.audio.voiceVolume }, set: { v in model.live { $0.audio.voiceVolume = v } }), range: 0...1, format: { "\(Int($0 * 100)) %" }) { $0 ? model.beginGesture() : model.endGesture() }
                 if let m = model.edit.audio.music {
                     HStack {
@@ -411,7 +444,7 @@ struct AudioPanel: View {
                         CircleButton(symbol: "trash", label: "Musik entfernen") { model.apply { $0.audio.music = nil } }
                     }
                     WakeSlider(label: "Musik", value: .init(get: { model.edit.audio.music?.volume ?? 0 }, set: { v in model.live { $0.audio.music?.volume = v } }), range: 0...1, format: { "\(Int($0 * 100)) %" }) { $0 ? model.beginGesture() : model.endGesture() }
-                    Toggle("Unter Sprache leiser", isOn: .init(get: { m.ducking }, set: { v in model.apply { $0.audio.music?.ducking = v } })).font(.subheadline).tint(Theme.ink)
+                    Toggle("Unter Sprache leiser", isOn: .init(get: { m.ducking }, set: { v in model.apply { $0.audio.music?.ducking = v } })).font(.subheadline).tint(Color(white: 0.55))
                 } else {
                     Button { picking = true } label: { Label("Musik hinzufügen", systemImage: "music.note") }.buttonStyle(.soft)
                 }
@@ -470,7 +503,7 @@ struct ExportSheet: View {
         let size = clip.edit.crop.aspect.size
         VStack(alignment: .leading, spacing: 20) {
             HStack(alignment: .top) {
-                DuoTitle(light: "Als Video", bold: model.result == nil ? "exportieren." : "fertig.")
+                Text(model.result == nil ? "Exportieren" : "Clip ist fertig").font(.title.weight(.bold)).accessibilityAddTraits(.isHeader)
                 Spacer()
                 CircleButton(symbol: "xmark", label: "Schließen") { model.cancel(); dismiss() }
             }
@@ -485,7 +518,7 @@ struct ExportSheet: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(searching ? "Gesichter suchen" : "Video rendern").font(.subheadline.weight(.semibold))
                     Text(p, format: .percent.precision(.fractionLength(0))).font(.system(size: 54, weight: .semibold).monospacedDigit()).tracking(-2).contentTransition(.numericText(value: p)).animation(.snappy, value: Int(p * 100))
-                    ProgressView(value: p).tint(Theme.ink)
+                    ProgressView(value: p).tint(Color(white: 0.55))
                     Text("Lass die App geöffnet, bis der Export fertig ist.").font(.footnote).foregroundStyle(Theme.ink2)
                 }
                 Button("Abbrechen") { model.cancel() }.buttonStyle(PillStyle(wide: true))
@@ -498,7 +531,7 @@ struct ExportSheet: View {
             if let e = model.error { Label(e, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Theme.danger) }
         }
         .foregroundStyle(Theme.ink).padding(24).frame(maxHeight: .infinity, alignment: .top)
-        .presentationDetents([.medium, .large]).presentationBackground(Theme.bg).interactiveDismissDisabled(model.progress != nil)
+        .presentationDetents([.medium, .large]).presentationBackground(Color(white: 0.09)).interactiveDismissDisabled(model.progress != nil)
         .sensoryFeedback(.success, trigger: model.result)
     }
 }

@@ -21,6 +21,16 @@
     }
    }
   },
+  "%lld freigegeben. Öffne einen Clip, um ihn zu exportieren.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld approved. Open a clip to export it."
+     }
+    }
+   }
+  },
   "1 Clip": {
    "localizations": {
     "en": {
@@ -81,12 +91,42 @@
     }
    }
   },
+  "Alle": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "All"
+     }
+    }
+   }
+  },
+  "Alles entschieden.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Everything decided."
+     }
+    }
+   }
+  },
   "Als Video": {
    "localizations": {
     "en": {
      "stringUnit": {
       "state": "translated",
       "value": "Export as"
+     }
+    }
+   }
+  },
+  "Als Vorlage sichern": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Save as template"
      }
     }
    }
@@ -117,6 +157,36 @@
      "stringUnit": {
       "state": "translated",
       "value": "Memory"
+     }
+    }
+   }
+  },
+  "Aus Dateien": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "From Files"
+     }
+    }
+   }
+  },
+  "Aus Fotos": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "From Photos"
+     }
+    }
+   }
+  },
+  "Aus Fotos oder Dateien. Alles bleibt auf deinem iPhone.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "From Photos or Files. Everything stays on your iPhone."
      }
     }
    }
@@ -241,6 +311,26 @@
     }
    }
   },
+  "Clip %lld": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Clip %lld"
+     }
+    }
+   }
+  },
+  "Clip ist fertig": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Clip is ready"
+     }
+    }
+   }
+  },
   "Clip löschen": {
    "localizations": {
     "en": {
@@ -281,6 +371,16 @@
     }
    }
   },
+  "Das ist kein gültiger https-Link.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "That isn’t a valid https link."
+     }
+    }
+   }
+  },
   "Dateien": {
    "localizations": {
     "en": {
@@ -297,6 +397,16 @@
      "stringUnit": {
       "state": "translated",
       "value": "Your"
+     }
+    }
+   }
+  },
+  "Der Server hat den Download abgelehnt (%lld).": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "The server refused the download (%lld)."
      }
     }
    }
@@ -387,6 +497,16 @@
      "stringUnit": {
       "state": "translated",
       "value": "My clip"
+     }
+    }
+   }
+  },
+  "Eigener Schnitt": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Own cut"
      }
     }
    }
@@ -551,6 +671,16 @@
     }
    }
   },
+  "Fertig": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Done"
+     }
+    }
+   }
+  },
   "Fläche": {
    "localizations": {
     "en": {
@@ -571,6 +701,16 @@
     }
    }
   },
+  "Format": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Format"
+     }
+    }
+   }
+  },
   "Fotos": {
    "localizations": {
     "en": {
@@ -587,6 +727,36 @@
      "stringUnit": {
       "state": "translated",
       "value": "Free on device"
+     }
+    }
+   }
+  },
+  "Freigabe zurücknehmen": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Remove approval"
+     }
+    }
+   }
+  },
+  "Freigeben": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Approve"
+     }
+    }
+   }
+  },
+  "Freigegeben": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Approved"
      }
     }
    }
@@ -848,6 +1018,16 @@
     }
    }
   },
+  "Laden": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Load"
+     }
+    }
+   }
+  },
   "Lange Videos.": {
    "localizations": {
     "en": {
@@ -928,6 +1108,26 @@
     }
    }
   },
+  "Mehr": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "More"
+     }
+    }
+   }
+  },
+  "Meine Vorlage": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "My template"
+     }
+    }
+   }
+  },
   "Musik": {
    "localizations": {
     "en": {
@@ -978,6 +1178,16 @@
     }
    }
   },
+  "Name": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Name"
+     }
+    }
+   }
+  },
   "Neues Video": {
    "localizations": {
     "en": {
@@ -1008,12 +1218,42 @@
     }
    }
   },
+  "Noch keine Projekte": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No projects yet"
+     }
+    }
+   }
+  },
+  "Noch nichts freigegeben.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nothing approved yet."
+     }
+    }
+   }
+  },
   "Normal": {
    "localizations": {
     "en": {
      "stringUnit": {
       "state": "translated",
       "value": "Normal"
+     }
+    }
+   }
+  },
+  "Offen": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Open"
      }
     }
    }
@@ -1088,6 +1328,16 @@
     }
    }
   },
+  "Projekt umbenennen": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rename project"
+     }
+    }
+   }
+  },
   "Projekte": {
    "localizations": {
     "en": {
@@ -1104,6 +1354,26 @@
      "stringUnit": {
       "state": "translated",
       "value": "Projects stay. So do videos saved to Photos."
+     }
+    }
+   }
+  },
+  "Review abgeschlossen": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Review done"
+     }
+    }
+   }
+  },
+  "Review starten": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Start review"
      }
     }
    }
@@ -1174,6 +1444,16 @@
      "stringUnit": {
       "state": "translated",
       "value": "Cut myself"
+     }
+    }
+   }
+  },
+  "Sichern": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Save"
      }
     }
    }
@@ -1258,6 +1538,16 @@
     }
    }
   },
+  "Start": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Home"
+     }
+    }
+   }
+  },
   "Stil": {
    "localizations": {
     "en": {
@@ -1338,6 +1628,16 @@
     }
    }
   },
+  "Tippe eine Vorlage an, damit neue Clips so starten. Eigene sicherst du im Editor unter „Stil“.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tap a template to use it for new clips. Save your own in the editor under “Style”."
+     }
+    }
+   }
+  },
   "Ton": {
    "localizations": {
     "en": {
@@ -1378,12 +1678,32 @@
     }
    }
   },
+  "Umbenennen": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rename"
+     }
+    }
+   }
+  },
   "Unter Sprache leiser": {
    "localizations": {
     "en": {
      "stringUnit": {
       "state": "translated",
       "value": "Quieter under speech"
+     }
+    }
+   }
+  },
+  "Unter diesem Link liegt keine Videodatei.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "There is no video file at this link."
      }
     }
    }
@@ -1404,6 +1724,36 @@
      "stringUnit": {
       "state": "translated",
       "value": "Version"
+     }
+    }
+   }
+  },
+  "Verwerfen": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Reject"
+     }
+    }
+   }
+  },
+  "Verworfen": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rejected"
+     }
+    }
+   }
+  },
+  "Video auswählen": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Choose video"
      }
     }
    }
@@ -1458,6 +1808,26 @@
     }
    }
   },
+  "Video-Link einfügen": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Paste a video link"
+     }
+    }
+   }
+  },
+  "Vollbild": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Full screen"
+     }
+    }
+   }
+  },
   "Von Hand": {
    "localizations": {
     "en": {
@@ -1468,12 +1838,42 @@
     }
    }
   },
+  "Vorlage löschen": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Delete template"
+     }
+    }
+   }
+  },
+  "Vorlagen": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Templates"
+     }
+    }
+   }
+  },
   "Vorschau": {
    "localizations": {
     "en": {
      "stringUnit": {
       "state": "translated",
       "value": "Preview"
+     }
+    }
+   }
+  },
+  "Weitermachen": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Continue"
      }
     }
    }
@@ -1538,12 +1938,32 @@
     }
    }
   },
+  "Wähle ein Video, dann findet Shortme die besten Stellen.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Choose a video and Shortme finds the best moments."
+     }
+    }
+   }
+  },
   "Wörter pro Zeile": {
    "localizations": {
     "en": {
      "stringUnit": {
       "state": "translated",
       "value": "Words per line"
+     }
+    }
+   }
+  },
+  "YouTube und Twitch lassen sich auf dem iPhone nicht direkt laden. Lade das Video mit Shortme am Rechner und öffne es hier über „Dateien“ oder AirDrop.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "YouTube and Twitch can’t be loaded directly on iPhone. Download the video with Shortme on your computer and open it here via Files or AirDrop."
      }
     }
    }
