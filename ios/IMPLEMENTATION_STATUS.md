@@ -1,6 +1,6 @@
 # Stand iOS V0.1
 
-Neuer Look geprüft am 25.12.2026 lokal auf dem Mac (macOS 26.5.2, Xcode 26.6), Simulatoren iPhone 17 Pro und iPhone 17 (iOS 26.5): alle 32 Logik-/Medientests und beide Bedien-Tests grün, aber nicht alle in einem Lauf (siehe „Beobachtet“), dazu Bildschirmfotos aller Reiter, Review, Editor-Werkzeuge und Export angesehen. **Noch nie auf einem echten iPhone gelaufen.**
+Neuer Look geprüft am 25.12.2026 lokal auf dem Mac (macOS 26.5.2, Xcode 26.6), Simulatoren iPhone 17 Pro und iPhone 17 (iOS 26.5): alle 32 Logik-/Medientests und beide Bedien-Tests grün (Bedien-Tests am Endstand mit Demo-Video ohne Tonspur, siehe „Beobachtet“), dazu Bildschirmfotos aller Reiter, Review, Editor-Werkzeuge und Export angesehen. **Noch nie auf einem echten iPhone gelaufen.**
 
 ## Abnahme (docs/VALIDATION.md)
 | Kriterium | Ergebnis | Nachweis |
@@ -29,7 +29,7 @@ Neuer Look geprüft am 25.12.2026 lokal auf dem Mac (macOS 26.5.2, Xcode 26.6), 
 
 ## Beobachtet
 - Wiedergabe mit Ton: am neuen Look einmal grün (`FlowTests`, 12:28 Uhr). Danach hing die Tonausgabe des Test-Macs (auch `afplay` blieb stehen) und `FlowTests` scheiterte an der Wiedergabe. Der zusammengeführte Endstand ist deshalb nur mit einem Demo-Video ohne Tonspur durchgelaufen.
-- `testCancelLeavesNothingBehind` scheiterte einmal (Restdatei `export-…` im temporären Ordner), allein wiederholt grün. Ursache nicht geklärt.
+- `testCancelLeavesNothingBehind` scheiterte vor 87bd847 einmal (Restdatei `export-…`), danach grün.
 - Unter hoher Last hing der Editor während der Gesichtssuche einmal 260 s, ähnlich wie auf GitHub. Seitdem sucht der Simulator nur 1×/s; danach nicht mehr aufgetreten.
 - Nicht einzeln angesehen: Vollbild, Transkript, Wort bearbeiten, Musikauswahl, Analyse-Fortschritt, iPad.
 
