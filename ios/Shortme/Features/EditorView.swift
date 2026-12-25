@@ -471,7 +471,7 @@ struct ExportSheet: View {
             Text(verbatim: "\(Int(size.width))×\(Int(size.height))  ·  \(clock(TimeMap(clip.edit.segments).total, tenths: true))").font(.footnote.monospaced()).foregroundStyle(Theme.ink2)
             if let url = model.result {
                 Text(ByteCountFormatter.string(fromByteCount: Paths.size(url), countStyle: .file)).font(.footnote.monospaced()).foregroundStyle(Theme.ink2).accessibilityIdentifier("export-size")
-                ShareLink(item: url) { Label("Teilen", systemImage: "square.and.arrow.up") }.buttonStyle(.inkWide).accessibilityIdentifier("share")
+                ShareLink(item: url) { Label("Video teilen", systemImage: "square.and.arrow.up") }.buttonStyle(.inkWide).accessibilityIdentifier("share")
                 Button { Task { await model.saveToPhotos() } } label: { Label(model.saved ? "In Fotos gesichert" : "In Fotos sichern", systemImage: model.saved ? "checkmark" : "photo.badge.arrow.down") }.buttonStyle(PillStyle(wide: true)).disabled(model.saved)
             } else if let p = model.progress {
                 VStack(alignment: .leading, spacing: 10) {

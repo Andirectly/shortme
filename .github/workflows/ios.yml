@@ -12,35 +12,45 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    working-directory: ios
+
 jobs:
   test:
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [unit, ui]
     runs-on: macos-26
-    timeout-minutes: 60
-    defaults:
-      run:
-        working-directory: ios
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Demo-Video und echte Spracherkennung auf dem Mac
         run: ./scripts/make-demo.sh "$PWD/build/demo"
-      - name: Logik- und Medientests im Simulator
-        run: ./scripts/test.sh unit
-      - name: Bedienung im Simulator
-        if: success() || failure()
-        run: ./scripts/test.sh ui
-      - name: Release-Bau für das Gerät (unsigniert) und Größe
-        if: success() || failure()
-        run: |
-          xcodebuild build -project Shortme.xcodeproj -scheme Shortme -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build/device CODE_SIGNING_ALLOWED=NO > build/device.log 2>&1 || { grep -E 'error:' build/device.log | sort -u | head -40; exit 1; }
-          du -sh build/device/Build/Products/Release-iphoneos/Shortme.app
+      - name: Tests im Simulator
+        run: ./scripts/test.sh ${{ matrix.what }}
       - name: Bilder sammeln
         if: always()
-        run: for r in unit ui; do for x in build/$r-*.xcresult; do [ -d "$x" ] && xcrun xcresulttool export attachments --path "$x" --output-path "build/shots/$r" || true; done; done
+        run: for x in build/*.xcresult; do xcrun xcresulttool export attachments --path "$x" --output-path build/shots || true; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ios
+          name: ios-${{ matrix.what }}
           path: |
             ios/build/shots
             ios/build/*.log
             ios/build/demo/words.json
+
+  device:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release-Bau für das Gerät (unsigniert) und Größe
+        run: |
+          xcodebuild build -project Shortme.xcodeproj -scheme Shortme -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build/device CODE_SIGNING_ALLOWED=NO > device.log 2>&1 || { grep -E 'error:' device.log | sort -u | head -60; exit 1; }
+          grep -E 'warning:' device.log | sort -u | head -30 || true
+          du -sh build/device/Build/Products/Release-iphoneos/Shortme.app
+      - name: Englische Texte vollständig
+        run: xcodebuild -exportLocalizations -project Shortme.xcodeproj -localizationPath build/loc -exportLanguage en > loc.log 2>&1; python3 scripts/localize.py build/loc

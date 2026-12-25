@@ -59,7 +59,7 @@ struct SettingsView: View {
         switch ProcessInfo.processInfo.thermalState {
         case .nominal: String(localized: "Normal")
         case .fair: String(localized: "Leicht erhöht")
-        case .serious: String(localized: "Hoch")
+        case .serious: String(localized: "Hoch (Temperatur)")
         case .critical: String(localized: "Kritisch")
         @unknown default: "–"
         }
