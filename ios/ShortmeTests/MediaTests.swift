@@ -78,9 +78,10 @@ final class MediaTests: XCTestCase {
         XCTAssertGreaterThan(b.g, 0.6); XCTAssertLessThan(b.r, 0.3)
         // Untertitel: hell im Band bei „Hallo“, weg im zweiten Stück
         let band = CGRect(x: 0.35, y: 0.66, width: 0.3, height: 0.04)
-        XCTAssertGreaterThan(average(try await frame(dest, at: 0.4), band).g, 0.15)
-        XCTAssertLessThan(average(try await frame(dest, at: 0.4), CGRect(x: 0.35, y: 0.4, width: 0.3, height: 0.04)).g, 0.1)
-        XCTAssertLessThan(average(try await frame(dest, at: 2), band).r, 0.3)
+        let spoken = try await frame(dest, at: 0.4), silent = try await frame(dest, at: 2)
+        XCTAssertGreaterThan(average(spoken, band).g, 0.15)
+        XCTAssertLessThan(average(spoken, CGRect(x: 0.35, y: 0.4, width: 0.3, height: 0.04)).g, 0.1)
+        XCTAssertLessThan(average(silent, band).r, 0.3)
     }
 
     func testPreviewMatchesExport() async throws {
