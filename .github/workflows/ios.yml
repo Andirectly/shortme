@@ -1,0 +1,27 @@
+name: iOS
+
+on:
+  push:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: macos-26
+    steps:
+      - name: Umgebung
+        run: |
+          sw_vers; ls /Applications | grep -i xcode; xcodebuild -version; swift --version
+          xcodebuild -showsdks | grep -i ios
+          xcrun simctl list devices available | grep -iE 'iOS|iphone' | head -40
+      - name: Speech-API
+        run: |
+          F=$(find "$(xcrun --sdk iphonesimulator --show-sdk-path)/System/Library/Frameworks/Speech.framework" -name 'arm64*.swiftinterface' | head -1)
+          grep -vE '^\s*(@_|#)' "$F" | sed -n 1,420p
