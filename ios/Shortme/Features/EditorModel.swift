@@ -253,8 +253,14 @@ final class EditorModel {
         }
     }
 
-    /// Vor dem Export: laufende Gesichtssuche zu Ende führen, sonst säße der Ausschnitt im Rest des Clips falsch.
-    func finishTracking() async { track(); await trackTask?.value }
+    /// Vor dem Export: Gesichtssuche zu Ende führen, sonst säße der Ausschnitt im Rest des Clips falsch.
+    /// Neu gestartet, damit sie nur noch die Stücke untersucht, die wirklich im Clip sind.
+    func finishTracking() async {
+        trackTask?.cancel()
+        await trackTask?.value
+        track()
+        await trackTask?.value
+    }
 
     // MARK: Ton
 

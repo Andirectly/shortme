@@ -35,7 +35,7 @@ A Import/Schnitt/Export: fertig · B Transkript/Pausen/Vorschläge: fertig · C 
 
 ## Entscheidungen
 - **Sprache:** Apple `SpeechTranscriber`, auf älteren Chips `DictationTranscriber`. Offline, Wortzeiten, Konfidenz, Deutsch/Englisch, 0 MB in der App. WhisperKit/FluidAudio/Parakeet würden 0,1–1,5 GB kosten und sind hinter `SpeechBackend` nachrüstbar.
-- **Bild:** Vision-Gesichtsrechtecke 5×/s statt LR-ASD; Kameraschnitte aus jedem Bild.
+- **Bild:** Vision-Gesichtsrechtecke 5×/s statt LR-ASD (im Simulator 1×/s, dort fehlt die Neural Engine); Kameraschnitte aus jedem Bild.
 - **Rendern:** eigener `AVVideoCompositing` mit Core Image, Untertitel mit Core Text; HDR wird nach SDR gewandelt.
 - **Mindestversion iOS 26**, weil die Sprach-API erst dort existiert.
 - **Oberfläche:** nach dem Entwurf des Nutzers: dunkel, Glasflächen, Reiter Start/Projekte/Vorlagen/Mehr, Review, Editor mit vier Werkzeugen. Balken-Regler und Formatwähler nach Bencho (MIT). Kein fremder Code übernommen.

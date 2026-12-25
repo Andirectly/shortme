@@ -188,6 +188,17 @@ final class MediaTests: XCTestCase {
         XCTAssertEqual(v.covered, [TimeSpan(start: 0, end: 4)])
     }
 
+    /// Nach Abbruch oder Verlängern geht die Suche dort weiter, wo sie aufgehört hat; ein Schnitt an der Naht darf nicht fehlen.
+    func testAnalysisResumesWhereItStopped() async throws {
+        let url = try await Fixture.video(seconds: 4, cutAt: 2.5)
+        let first = try await VisionEngine.analyze(url, spans: [TimeSpan(start: 0, end: 2.5)], existing: .init()) { _ in }
+        let v = try await VisionEngine.analyze(url, spans: [TimeSpan(start: 0, end: 4)], existing: first) { _ in }
+        XCTAssertEqual(v.covered, [TimeSpan(start: 0, end: 4)])
+        XCTAssertEqual(v.shotCuts.count, 1)
+        XCTAssertEqual(v.shotCuts.first ?? 0, 2.5, accuracy: 0.04)
+        XCTAssertEqual(v.samples.filter { $0.time < 2.3 }, first.samples.filter { $0.time < 2.3 }, "Anfang nicht neu untersucht")
+    }
+
     /// Video mit echtem Gesicht aus scripts/make-demo.sh (nur wenn vorhanden).
     func testFaceIsFoundAndKeptInFrame() async throws {
         guard let d = ProcessInfo.processInfo.environment["SHORTME_DEMO"], FileManager.default.fileExists(atPath: d) else { throw XCTSkip("kein Demo-Video") }

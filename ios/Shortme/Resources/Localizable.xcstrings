@@ -691,12 +691,12 @@
     }
    }
   },
-  "Folgt der Person. Zieh im Bild, um die aktuelle Einstellung zu korrigieren.": {
+  "Folgt der Person. Zieh im Bild zum Korrigieren.": {
    "localizations": {
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "Follows the person. Drag the picture to correct the current shot."
+      "value": "Follows the person. Drag the picture to correct."
      }
     }
    }

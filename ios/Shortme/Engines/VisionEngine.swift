@@ -3,7 +3,11 @@ import Vision
 
 /// Gesichter (5×/s) und Kameraschnitte (jedes Bild) für ausgewählte Quellbereiche. Verarbeitet gestreamt, ein Bild zurzeit im Speicher.
 enum VisionEngine {
+    #if targetEnvironment(simulator)
+    static let sampleInterval = 1.0 // nur CPU: rund 3 s je Bild auf den Test-Macs
+    #else
     static let sampleInterval = 0.2
+    #endif
     private static let grid = (w: 24, h: 14)
 
     static func orientation(_ t: CGAffineTransform) -> CGImagePropertyOrientation {
@@ -18,7 +22,11 @@ enum VisionEngine {
     static func analyze(_ url: URL, spans: [TimeSpan], existing: VisualAnalysis, partial: (@Sendable (VisualAnalysis) -> Void)? = nil, progress: @escaping @Sendable (Double) -> Void) async throws -> VisualAnalysis {
         var out = existing.version == VisualAnalysis.currentVersion ? existing : VisualAnalysis()
         // Nur Bereiche, die noch nicht vollständig untersucht sind
-        let todo = spans.filter { s in !out.covered.contains { $0.start <= s.start + 0.05 && $0.end >= s.end - 0.05 } }
+        let todo = spans.filter { s in !out.covered.contains { $0.start <= s.start + 0.05 && $0.end >= s.end - 0.05 } }.map { s in
+            // Schon untersuchten Anfang überspringen; kleine Überlappung, damit ein Schnitt an der Naht nicht fehlt
+            guard let c = out.covered.first(where: { $0.contains(s.start) }) else { return s }
+            return TimeSpan(start: max(s.start, c.end - 0.1), end: s.end)
+        }
         let total = todo.reduce(0) { $0 + $1.duration }
         guard total > 0 else { return out }
         let asset = AVURLAsset(url: url)
