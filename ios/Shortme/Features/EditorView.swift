@@ -366,7 +366,7 @@ struct StylePanel: View {
     }
     static func name(_ s: CaptionStyle) -> LocalizedStringKey {
         if let n = s.name { return LocalizedStringKey(n) }
-        switch s.id { case "clean": "Klar"; case "social": "Social"; case "highlight": "Markiert"; case "cinematic": "Kino"; case "kinetic": "Kinetisch"; default: LocalizedStringKey(s.id) }
+        return switch s.id { case "clean": "Klar"; case "social": "Social"; case "highlight": "Markiert"; case "cinematic": "Kino"; case "kinetic": "Kinetisch"; default: LocalizedStringKey(s.id) }
     }
 }
 
