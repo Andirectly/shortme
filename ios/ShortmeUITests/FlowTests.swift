@@ -10,6 +10,7 @@ final class FlowTests: XCTestCase {
 
     @MainActor
     func testImportEditExport() throws {
+        executionTimeAllowance = 600 // auf den Test-Macs rund 3 Minuten, Standard sind 2
         continueAfterFailure = false
         let env = ProcessInfo.processInfo.environment
         guard let demo = env["SHORTME_DEMO"] else { throw XCTSkip("kein Demo-Video") }
@@ -68,7 +69,12 @@ final class FlowTests: XCTestCase {
         app.buttons["export"].tap()
         XCTAssertTrue(app.buttons["start-export"].waitForExistence(timeout: 5)); shot("13-export")
         app.buttons["start-export"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["share"].waitForExistence(timeout: 240), "Export fertig")
+        let share = app.descendants(matching: .any)["share"].firstMatch, began = Date.now
+        while !share.waitForExistence(timeout: 15), Date.now.timeIntervalSince(began) < 300 {
+            print("EXPORT \(Int(Date.now.timeIntervalSince(began))) s:", app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " | "))
+        }
+        print("EXPORT fertig nach \(Int(Date.now.timeIntervalSince(began))) s: \(share.exists)")
+        XCTAssertTrue(share.exists, "Export fertig")
         shot("14-export-fertig")
 
         // Neustart: Projekt ist noch da
