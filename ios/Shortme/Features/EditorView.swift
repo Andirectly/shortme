@@ -102,8 +102,9 @@ struct EditorView: View {
         } else if let t = model.tracking {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small).tint(.white)
-                Text("Gesichter suchen \(Int(t * 100)) %").font(.caption.monospacedDigit().weight(.medium))
+                Label { Text(verbatim: "\(Int(t * 100)) %") } icon: { Image(systemName: "face.dashed") }.font(.caption.monospacedDigit().weight(.medium))
             }
+            .accessibilityElement(children: .ignore).accessibilityLabel("Gesichter suchen \(Int(t * 100)) %")
             .padding(.horizontal, 12).padding(.vertical, 7).background(.black.opacity(0.6), in: .capsule).foregroundStyle(.white)
         }
     }
@@ -381,15 +382,20 @@ struct CaptionSample: View {
         let frame = CGSize(width: 1080, height: 1920)
         let text = [String(localized: "Dein"), String(localized: "Text"), String(localized: "hier")]
         let words = text.enumerated().map { Word(id: $0.offset, text: $0.element, start: Double($0.offset), end: Double($0.offset) + 0.9) }
-        ZStack {
-            LinearGradient(colors: [Color(white: 0.24), Color(white: 0.09)], startPoint: .top, endPoint: .bottom)
-            if let l = CaptionLayout.lines(words, style: style, frame: frame).first,
-               let i = CaptionRenderer.draw(CaptionAnimator.frame(l, style: style, at: min(l.end - 0.01, 2.5)), style: style, frame: frame) {
-                // Zeile auf die Kachelbreite einpassen
-                Image(uiImage: UIImage(cgImage: i)).resizable().scaledToFit().scaleEffect(min(2, 1080 * 0.82 / l.width))
+        LinearGradient(colors: [Color(white: 0.24), Color(white: 0.09)], startPoint: .top, endPoint: .bottom)
+            .overlay {
+                // Als Overlay, damit das Bild die Kachelgröße nicht bestimmt; Zeile auf die Kachelbreite einpassen
+                GeometryReader { g in
+                    if let l = CaptionLayout.lines(words, style: style, frame: frame).first {
+                        let f = CaptionAnimator.frame(l, style: style, at: min(l.end - 0.01, 2.5))
+                        if let i = CaptionRenderer.draw(f, style: style, frame: frame) {
+                            Image(uiImage: UIImage(cgImage: i)).resizable().scaledToFit().frame(width: g.size.width * 1080 * 0.84 / max(1, l.width, f.lineWidth))
+                                .position(x: g.size.width / 2, y: g.size.height / 2)
+                        }
+                    }
+                }
             }
-        }
-        .accessibilityHidden(true)
+            .clipped().accessibilityHidden(true)
     }
 }
 
@@ -426,7 +432,7 @@ struct FramePanel: View {
     }
     private var hint: LocalizedStringKey {
         switch model.edit.crop.mode {
-        case .auto: "Folgt der Person. Zieh im Bild, um die aktuelle Einstellung zu korrigieren."
+        case .auto: "Folgt der Person. Zieh im Bild zum Korrigieren."
         case .manual: "Zieh im Bild zum Verschieben, zwei Finger zum Zoomen."
         case .fit: "Zeigt das ganze Bild vor unscharfem Hintergrund."
         }

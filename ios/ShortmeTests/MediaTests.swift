@@ -188,6 +188,17 @@ final class MediaTests: XCTestCase {
         XCTAssertEqual(v.covered, [TimeSpan(start: 0, end: 4)])
     }
 
+    /// Nach Abbruch oder Verlängern geht die Suche dort weiter, wo sie aufgehört hat; ein Schnitt an der Naht darf nicht fehlen.
+    func testAnalysisResumesWhereItStopped() async throws {
+        let url = try await Fixture.video(seconds: 4, cutAt: 2.5)
+        let first = try await VisionEngine.analyze(url, spans: [TimeSpan(start: 0, end: 2.5)], existing: .init()) { _ in }
+        let v = try await VisionEngine.analyze(url, spans: [TimeSpan(start: 0, end: 4)], existing: first) { _ in }
+        XCTAssertEqual(v.covered, [TimeSpan(start: 0, end: 4)])
+        XCTAssertEqual(v.shotCuts.count, 1)
+        XCTAssertEqual(v.shotCuts.first ?? 0, 2.5, accuracy: 0.04)
+        XCTAssertEqual(v.samples.filter { $0.time < 2.3 }, first.samples.filter { $0.time < 2.3 }, "Anfang nicht neu untersucht")
+    }
+
     /// Video mit echtem Gesicht aus scripts/make-demo.sh (nur wenn vorhanden).
     func testFaceIsFoundAndKeptInFrame() async throws {
         guard let d = ProcessInfo.processInfo.environment["SHORTME_DEMO"], FileManager.default.fileExists(atPath: d) else { throw XCTSkip("kein Demo-Video") }
@@ -202,6 +213,29 @@ final class MediaTests: XCTestCase {
             let r = plan.cropRect(atOutput: s.time)
             XCTAssertTrue(r.minX <= f.x + 0.02 && r.maxX >= f.x + f.width - 0.02, "Gesicht bei \(s.time) s abgeschnitten: \(f.x)–\(f.x + f.width) in \(r.minX)–\(r.maxX)")
         } }
+    }
+
+    /// Nach dem Austausch der Vorschau (Stil geändert, Gesichtssuche fertig) muss die Wiedergabe weiter starten.
+    func testPlaysAfterPreviewChange() async throws {
+        let p = try await project(try await Fixture.video(size: CGSize(width: 1280, height: 720), seconds: 8, audio: false)) // ohne Ton: unabhängig von der Tonausgabe des Macs
+        let c = Clip(title: "c", edit: ClipEdit(segments: [TimeSpan(start: 0, end: 8)]))
+        store.update(p.id) { $0.clips = [c] }
+        let m = try XCTUnwrap(EditorModel(store: store, projectID: p.id, clipID: c.id))
+        m.open()
+        defer { m.close() }
+        func plays(_ what: String) async throws {
+            m.seek(0); m.toggle()
+            for _ in 0..<50 where m.time < 0.5 { try await Task.sleep(for: .milliseconds(100)) }
+            XCTAssertGreaterThan(m.time, 0.4, "\(what): Status \(m.player.timeControlStatus.rawValue), \(m.player.reasonForWaitingToPlay?.rawValue ?? "-"), Item \(m.player.currentItem?.status.rawValue ?? -1), \(String(describing: m.player.currentItem?.error))")
+            m.pause()
+        }
+        for _ in 0..<150 where m.player.currentItem == nil || m.tracking != nil { try await Task.sleep(for: .milliseconds(100)) }
+        try await plays("unverändert")
+        m.apply { $0.captions.style.y = 0.5 }
+        try await Task.sleep(for: .seconds(1))
+        try await plays("nach Stiländerung")
+        m.apply { $0.crop.aspect = .square }
+        try await plays("nach Formatwechsel")
     }
 
     func testUndoRedoAndPersistence() async throws {

@@ -35,6 +35,7 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["project-menu"].waitForExistence(timeout: 10)); sleep(2)
         shot("02-projekt")
         let card = app.buttons["clip-card"].firstMatch
+        if env["SHORTME_WORDS"].map({ !$0.isEmpty }) == true { XCTAssertTrue(card.waitForExistence(timeout: 60), "Clipvorschlag da") }
         if card.exists {
             app.buttons["review"].tap(); sleep(8); shot("03-review")
             XCTAssertGreaterThan(litPixels(), 0.1, "Review zeigt ein Bild")
