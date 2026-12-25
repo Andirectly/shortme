@@ -32,7 +32,9 @@ jobs:
         run: ./scripts/test.sh ${{ matrix.what }}
       - name: Bilder sammeln
         if: always()
-        run: for x in build/*.xcresult; do xcrun xcresulttool export attachments --path "$x" --output-path build/shots || true; done
+        run: |
+          for x in build/*.xcresult; do xcrun xcresulttool export attachments --path "$x" --output-path build/shots || true; done
+          python3 scripts/print-shots.py build/shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
