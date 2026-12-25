@@ -227,8 +227,11 @@ enum Exporter {
         let size = b.video.renderSize
         let bitrate = Double(size.width * size.height) * b.fps * (options.codec == .hevc ? 0.11 : 0.19)
         try Paths.requireFree(Int64(b.duration * (bitrate + 192_000) / 8 * 1.3))
-        let tmp = URL.temporaryDirectory.appending(path: "export-\(UUID().uuidString).mp4")
-        defer { try? FileManager.default.removeItem(at: tmp) }
+        // Eigener Ordner: AVAssetWriter legt neben der Datei weitere Zwischendateien an, die nach einem Abbruch sonst liegen blieben
+        let work = URL.temporaryDirectory.appending(path: "export-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: work) }
+        let tmp = work.appending(path: "clip.mp4")
 
         let reader = try AVAssetReader(asset: b.asset)
         let vo = AVAssetReaderVideoCompositionOutput(videoTracks: try await b.asset.loadTracks(withMediaType: .video), videoSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
