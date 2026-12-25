@@ -49,6 +49,6 @@ struct DurationTag: View {
     var seconds: Double
     var body: some View {
         Label { Text(clock(seconds)).monospacedDigit() } icon: { Image(systemName: "video") }
-            .font(.caption.weight(.medium)).labelIconToTitleSpacing(6).foregroundStyle(.white).shadow(color: .black.opacity(0.7), radius: 3).padding(10)
+            .font(.caption.weight(.medium)).labelIconToTitleSpacing(6).foregroundStyle(.white).padding(.horizontal, 9).padding(.vertical, 5).background(.black.opacity(0.6), in: .capsule).padding(8)
     }
 }

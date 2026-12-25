@@ -28,9 +28,18 @@ struct Thumb: View {
     var project: Project
     var time: Double
     var height = 200.0
+    /// Waagerechte Bildmitte (0…1), etwa das Gesicht.
+    var focus = 0.5
     @State private var image: UIImage?
     var body: some View {
-        Color.clear.overlay { if let image { Image(uiImage: image).resizable().scaledToFill() } else { Theme.sunken } }.clipped()
+        GeometryReader { g in
+            if let image {
+                let s = max(g.size.width / image.size.width, g.size.height / image.size.height)
+                let w = image.size.width * s, h = image.size.height * s
+                Image(uiImage: image).resizable().frame(width: w, height: h).offset(x: min(0, max(g.size.width - w, g.size.width / 2 - focus * w)), y: (g.size.height - h) / 2)
+            } else { Theme.sunken }
+        }
+        .clipped()
             .task(id: (time * 2).rounded()) { if let i = await ThumbCache.shared.image(project, at: time, height: height) { image = i } }
             .accessibilityHidden(true)
     }

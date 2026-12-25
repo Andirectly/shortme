@@ -54,7 +54,7 @@ struct EditorView: View {
             }
             preview
             transport
-            TimelineView(model: model)
+            TimelineView(model: model, compact: tool != nil && tool != .cut)
             if tool != nil { panel.transition(.move(edge: .bottom).combined(with: .opacity)) }
             tools
         }
@@ -161,15 +161,19 @@ struct EditorView: View {
 
     private var panel: some View {
         ZStack(alignment: .top) {
-            switch tool {
-            case .cut: CutPanel(model: model)
-            case .text: TextPanel(model: model)
-            case .style: StylePanel(model: model)
-            case .frame: FramePanel(model: model)
-            case nil: EmptyView()
+            Group {
+                switch tool {
+                case .cut: CutPanel(model: model)
+                case .text: TextPanel(model: model)
+                case .style: StylePanel(model: model)
+                case .frame: FramePanel(model: model)
+                case nil: EmptyView()
+                }
             }
+            // Altes Werkzeug sofort entfernen, sonst fängt es während des Ausblendens Tipps ab
+            .transition(.asymmetric(insertion: .opacity, removal: .identity))
         }
-        .frame(height: tool == .cut ? 116 : 200, alignment: .top).padding(.horizontal, -Theme.gutter)
+        .frame(height: tool == .cut ? 116 : 220, alignment: .top).padding(.horizontal, -Theme.gutter)
     }
 }
 
@@ -193,7 +197,7 @@ struct CutPanel: View {
         Text(model.selected == nil ? "Tippe ein Stück an, um es zu bearbeiten." : "Zieh an den gelben Kanten zum Kürzen.")
             .font(.footnote).foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, Theme.gutter).frame(maxWidth: .infinity, alignment: .leading)
         }
-        .sheet(isPresented: $audio) { AudioPanel(model: model).padding(.top, 28).foregroundStyle(Theme.ink).presentationDetents([.height(330)]).presentationBackground(Color(white: 0.09)) }
+        .sheet(isPresented: $audio) { AudioPanel(model: model).padding(.top, 28).foregroundStyle(Theme.ink).presentationDetents([.height(390)]).presentationBackground(Color(white: 0.09)) }
     }
     private func action(_ name: LocalizedStringKey, _ symbol: String, _ run: @escaping () -> Void) -> some View { ActionTile(name: name, symbol: symbol, run: run) }
 }
@@ -366,7 +370,7 @@ struct StylePanel: View {
     }
     static func name(_ s: CaptionStyle) -> LocalizedStringKey {
         if let n = s.name { return LocalizedStringKey(n) }
-        switch s.id { case "clean": "Klar"; case "social": "Social"; case "highlight": "Markiert"; case "cinematic": "Kino"; case "kinetic": "Kinetisch"; default: LocalizedStringKey(s.id) }
+        return switch s.id { case "clean": "Klar"; case "social": "Social"; case "highlight": "Markiert"; case "cinematic": "Kino"; case "kinetic": "Kinetisch"; default: LocalizedStringKey(s.id) }
     }
 }
 
@@ -378,11 +382,11 @@ struct CaptionSample: View {
         let text = [String(localized: "Dein"), String(localized: "Text"), String(localized: "hier")]
         let words = text.enumerated().map { Word(id: $0.offset, text: $0.element, start: Double($0.offset), end: Double($0.offset) + 0.9) }
         ZStack {
-            LinearGradient(colors: [Color(red: 0.16, green: 0.12, blue: 0.34), Color(red: 0.05, green: 0.05, blue: 0.1)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            LinearGradient(colors: [Color(white: 0.24), Color(white: 0.09)], startPoint: .top, endPoint: .bottom)
             if let l = CaptionLayout.lines(words, style: style, frame: frame).first,
                let i = CaptionRenderer.draw(CaptionAnimator.frame(l, style: style, at: min(l.end - 0.01, 2.5)), style: style, frame: frame) {
                 // Zeile auf die Kachelbreite einpassen
-                Image(uiImage: UIImage(cgImage: i)).resizable().scaledToFill().scaleEffect(min(1.5, 1080 * 0.86 / l.width) * 0.62)
+                Image(uiImage: UIImage(cgImage: i)).resizable().scaledToFit().scaleEffect(min(2, 1080 * 0.82 / l.width))
             }
         }
         .accessibilityHidden(true)
@@ -410,7 +414,7 @@ struct FramePanel: View {
             }
             SegmentPicker(options: [(.auto, "Automatisch"), (.manual, "Von Hand"), (.fit, "Ganzes Bild")], selection: .init(get: { model.edit.crop.mode }, set: { v in model.apply { $0.crop.mode = v } }))
             HStack {
-                Text(hint).font(.footnote).foregroundStyle(Theme.ink2)
+                Text(hint).font(.footnote).foregroundStyle(Theme.ink2).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 if !model.edit.crop.overrides.isEmpty, model.edit.crop.mode == .auto {
                     Button("Zurücksetzen") { model.apply { $0.crop.overrides = [] } }.font(.footnote.weight(.semibold)).frame(minHeight: 32)
@@ -431,10 +435,12 @@ struct FramePanel: View {
 
 struct AudioPanel: View {
     var model: EditorModel
+    @Environment(\.dismiss) private var dismiss
     @State private var picking = false
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                HStack { Text("Ton").font(.title2.weight(.bold)).accessibilityAddTraits(.isHeader); Spacer(); CircleButton(symbol: "xmark", label: "Schließen") { dismiss() } }
                 Toggle("Lautstärke angleichen", isOn: .init(get: { model.edit.audio.normalize }, set: { v in model.apply { $0.audio.normalize = v } })).font(.subheadline.weight(.semibold)).tint(Color(white: 0.55))
                 WakeSlider(label: "Stimme", value: .init(get: { model.edit.audio.voiceVolume }, set: { v in model.live { $0.audio.voiceVolume = v } }), range: 0...1, format: { "\(Int($0 * 100)) %" }) { $0 ? model.beginGesture() : model.endGesture() }
                 if let m = model.edit.audio.music {

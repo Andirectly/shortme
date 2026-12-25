@@ -3,12 +3,15 @@ import SwiftUI
 /// Zeitleiste mit festem Abspielkopf in der Mitte: Scrollen = Zeit. Ausgewähltes Stück bekommt den gelben Schnittrahmen.
 struct TimelineView: View {
     @Bindable var model: EditorModel
+    /// Ohne Tonspur, damit neben einem offenen Werkzeug mehr Platz für die Vorschau bleibt.
+    var compact = false
     @State private var pps = 60.0
     @State private var pinchBase: Double?
     @State private var position = ScrollPosition(x: 0)
     @State private var userScrolling = false
     @State private var trimBase: TimeSpan?
-    private let strip = 56.0, wave = 60.0
+    private let strip = 56.0
+    private var wave: Double { compact ? 0 : 60 }
     private var height: Double { strip + wave }
 
     var body: some View {
@@ -53,7 +56,7 @@ struct TimelineView: View {
                 }
             }
             .frame(width: w, height: strip, alignment: .leading).clipped()
-            Waveform(levels: model.levels?.rms ?? [], span: s, color: Theme.ink2).equatable().padding(.vertical, 8).frame(width: w, height: wave)
+            if !compact { Waveform(levels: model.levels?.rms ?? [], span: s, color: Theme.ink2).equatable().padding(.vertical, 8).frame(width: w, height: wave) }
         }
         .frame(width: w, height: height).clipShape(.rect(cornerRadius: 10))
         .overlay {

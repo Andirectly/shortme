@@ -208,7 +208,7 @@ struct ClipCard: View {
     var body: some View {
         Button(action: open) {
             VStack(alignment: .leading, spacing: 0) {
-                Thumb(project: project, time: clip.edit.segments.first.map { $0.start + min(1, $0.duration / 2) } ?? 0, height: 640).aspectRatio(0.89, contentMode: .fit)
+                Thumb(project: project, time: clip.edit.segments.first.map { $0.start + min(1, $0.duration / 2) } ?? 0, height: 640, focus: RenderPlan(project: project, edit: clip.edit, orientation: .up).cropRect(atOutput: 1).midX).aspectRatio(0.89, contentMode: .fit)
                     .overlay(alignment: .bottomLeading) { DurationTag(seconds: TimeMap(clip.edit.segments).total) }
                     .overlay(alignment: .topLeading) { Text(verbatim: "#\(rank)").font(.footnote.weight(.bold)).foregroundStyle(Theme.onInk).padding(.horizontal, 10).padding(.vertical, 4).background(.white, in: .capsule).padding(9) }
                     .opacity(clip.review == .rejected ? 0.35 : 1)

@@ -1,15 +1,15 @@
 # Stand iOS V0.1
 
-Geprüft auf GitHub-Runner `macos-26` (macOS 26.7.3, Xcode 26.6, Swift 6.3.3, iOS-26.5-SDK), Simulator iPhone 17 Pro. **Noch nie auf einem echten iPhone gelaufen.**
+Neuer Look geprüft am 25.12.2026 lokal auf dem Mac (macOS 26.5.2, Xcode 26.6), Simulatoren iPhone 17 Pro und iPhone 17 (iOS 26.5): 30 Logik-/Medientests und beide Bedien-Tests grün, dazu Bildschirmfotos aller Reiter, Review, Editor-Werkzeuge und Export angesehen. **Noch nie auf einem echten iPhone gelaufen.**
 
 ## Abnahme (docs/VALIDATION.md)
 | Kriterium | Ergebnis | Nachweis |
 |---|---|---|
-| Kompiliert, startet | PASS (Simulator) | CI-Jobs `test`, `device` |
+| Kompiliert, startet | PASS (Simulator); Release-Bau für iPhone kompiliert | `test.sh`, Release-Bau ohne Signatur |
 | Import, Wiedergabe, Kürzen echter Videos | PASS (Simulator) | `MediaTests`, `FlowTests` |
 | Nicht unterstützte/kaputte Dateien | PASS | `testRejectsUnsupportedFilesWithoutLeftovers` |
 | Bleibt nach Neustart erhalten | PASS | `testImportPersistsAndDeletes`, `testUndoRedoAndPersistence`, `FlowTests` |
-| Lokales Transkript, Deutsch | PARTIAL | Dieselbe Klasse `AppleSpeech` auf dem Mac: 109 Wörter, 45,3 s Ton in 30,2 s (Diktiermodell, VM ohne Neural Engine). Simulator hat keine Erkennung; iPhone NOT TESTED |
+| Lokales Transkript, Deutsch | PARTIAL | Dieselbe Klasse `AppleSpeech` auf dem Mac: 110 Wörter, 45,2 s Ton in 1,5 s (`SpeechTranscriber`). Simulator hat keine Erkennung; iPhone NOT TESTED |
 | Lokales Transkript, Englisch | NOT TESTED | gleicher Code, anderes Sprachmodell |
 | Bearbeitbare Wortzeiten | PASS | Text und Zeiten je Wort im Editor |
 | Clipvorschläge mit Begründung | PASS | `testCandidates…` (regelbasiert, reproduzierbar) |
@@ -21,9 +21,15 @@ Geprüft auf GitHub-Runner `macos-26` (macOS 26.7.3, Xcode 26.6, Swift 6.3.3, iO
 | Abbruch, Fehler, wenig Speicher | PASS / PASS / NOT TESTED | `testCancelLeavesNothingBehind`; Speicherprüfung nur im Code |
 | Keine Cloud | PASS | Netz nur für einen Video-Link, den du selbst einfügst, und für das einmalige Sprachmodell von iOS |
 | Video-Link laden | PARTIAL | Prüfung des Links: `testLinks`; echter Download NOT TESTED. YouTube/Twitch gehen auf dem iPhone nicht, die App sagt das |
-| Reproduzierbarer Bau | PASS | BUILD.md, CI |
+| Review zeigt den Clip schon während der ersten Gesichtssuche | PASS (Simulator) | `FlowTests` (Bildhelligkeit) |
+| Reproduzierbarer Bau | PASS | BUILD.md, lokal; GitHub-Lauf des neuen Looks hier nicht ausgewertet |
 | Signierte IPA | NOT TESTED | braucht deine Apple-ID: `scripts/archive.sh` |
 | Tempo, RAM, Wärme, Akku, lange Clips auf dem Gerät | NOT TESTED | kein Gerät verbunden |
+
+## Beobachtet
+- Der frühere Abbruch des Bedien-Tests während des Exports (GitHub) trat lokal in keinem Lauf auf.
+- `testUndoRedoAndPersistence` dauerte einmal 145 s statt 3 s, `testFaceIsFoundAndKeptInFrame` 28 s statt 10 s, während ein zweiter Simulator lief. Ursache nicht untersucht.
+- Nicht einzeln angesehen: Vollbild, Transkript, Wort bearbeiten, Musikauswahl, Analyse-Fortschritt, iPad.
 
 ## Phasen
 A Import/Schnitt/Export: fertig · B Transkript/Pausen/Vorschläge: fertig · C Untertitel: fertig, 5 Stile · D Ein-Personen-Ausschnitt: fertig · E Ton angleichen, Musik absenken, Speicherverwaltung: fertig.

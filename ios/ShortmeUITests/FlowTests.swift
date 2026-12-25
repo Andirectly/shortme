@@ -8,6 +8,15 @@ final class FlowTests: XCTestCase {
         add(a)
     }
 
+    /// Anteil heller Bildpunkte in der Bildschirmmitte; 0 = schwarze Vorschau.
+    private func litPixels() -> Double {
+        let n = 40, i = XCUIScreen.main.screenshot().image.cgImage!
+        let mid = i.cropping(to: CGRect(x: i.width / 4, y: i.height / 4, width: i.width / 2, height: i.height / 3))!
+        var px = [UInt8](repeating: 0, count: n * n)
+        px.withUnsafeMutableBytes { CGContext(data: $0.baseAddress, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)!.draw(mid, in: CGRect(x: 0, y: 0, width: n, height: n)) }
+        return Double(px.filter { $0 > 40 }.count) / Double(n * n)
+    }
+
     @MainActor
     func testImportEditExport() throws {
         continueAfterFailure = false
@@ -28,6 +37,7 @@ final class FlowTests: XCTestCase {
         let card = app.buttons["clip-card"].firstMatch
         if card.exists {
             app.buttons["review"].tap(); sleep(8); shot("03-review")
+            XCTAssertGreaterThan(litPixels(), 0.1, "Review zeigt ein Bild")
             app.buttons["approve"].tap()
             XCTAssertTrue(app.buttons["review-done"].waitForExistence(timeout: 10)); shot("04-review-fertig")
             app.buttons["review-done"].tap(); sleep(1); shot("05-freigegeben")
@@ -62,11 +72,13 @@ final class FlowTests: XCTestCase {
         app.buttons["tool-cut"].tap()
         second.tap()
         app.buttons["delete"].tap()
+        XCTAssertNotEqual(duration.label, before, "zweites Stück gelöscht")
         app.buttons["audio"].tap(); sleep(1); shot("12-ton")
         app.swipeDown(velocity: .fast); sleep(1)
 
         app.buttons["export"].tap()
         XCTAssertTrue(app.buttons["start-export"].waitForExistence(timeout: 5)); shot("13-export")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH '1080×1920'")).firstMatch.exists, "Rückgängig stellt 9:16 wieder her")
         app.buttons["start-export"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["share"].waitForExistence(timeout: 240), "Export fertig")
         shot("14-export-fertig")

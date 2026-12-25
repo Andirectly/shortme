@@ -146,11 +146,13 @@ final class EditorModel {
 
     // MARK: Vorschau
 
+    private var sameMedia: Bool { built.map { $0.segments == edit.segments && $0.audio == edit.audio } ?? false }
+
     private func rebuild() {
         reload?.cancel()
         let e = edit, p = project, l = levels
         words = p.words.filter { w in e.segments.contains { $0.contains((w.start + w.end) / 2) } }
-        let sameMedia = built.map { $0.segments == e.segments && $0.audio == e.audio } ?? false
+        let sameMedia = sameMedia
         // Beim Ziehen an Schnittkanten zeigt der Player das Quellbild (scrubSource), erst danach wird neu zusammengesetzt
         if gesture != nil, !sameMedia { return }
         reload = Task {
@@ -243,7 +245,9 @@ final class EditorModel {
             do {
                 let v = try await Task.detachedCancellable {
                     // Zwischenstände sofort zeigen, damit der Ausschnitt nicht bis zum Ende falsch sitzt
-                    try await VisionEngine.analyze(Paths.media(p), spans: spans, existing: p.visual, partial: { v in Task { @MainActor in if self.tracking != nil { self.store.update(self.projectID) { $0.visual = v }; self.rebuild() } } }) { f in Task { @MainActor in if self.tracking != nil { self.tracking = f } } }
+                    try await VisionEngine.analyze(Paths.media(p), spans: spans, existing: p.visual, partial: { v in Task { @MainActor in if self.tracking != nil { self.store.update(self.projectID) { $0.visual = v }
+                        // Einen laufenden Aufbau nicht abbrechen, sonst bleibt das Bild bis zum Ende der Suche schwarz
+                        if self.sameMedia { self.rebuild() } } } }) { f in Task { @MainActor in if self.tracking != nil { self.tracking = f } } }
                 }
                 store.update(projectID) { $0.visual = v }
                 rebuild()
