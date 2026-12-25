@@ -40,8 +40,9 @@ final class EditorModel {
     var clip: Clip? { store.project(projectID)?.clips.first { $0.id == clipID } }
     var map: TimeMap { TimeMap(edit.segments) }
     var duration: Double { map.total }
-    /// Wörter dieses Clips (Quellzeit), in Quellreihenfolge.
-    var words: [Word] { project.words.filter { w in edit.segments.contains { $0.contains((w.start + w.end) / 2) } } }
+    /// Wörter dieses Clips (Quellzeit) und Untertitelzeilen (Ausgabezeit). Nur bei Änderungen neu berechnet, nicht bei jedem Bild.
+    private(set) var words: [Word] = []
+    private(set) var lines: [CaptionLine] = []
     var currentWord: Int? {
         let t = map.source(atOutput: time)
         return words.last { $0.start <= t + 0.02 }?.id
@@ -148,6 +149,8 @@ final class EditorModel {
     private func rebuild() {
         reload?.cancel()
         let e = edit, p = project, l = levels
+        words = p.words.filter { w in e.segments.contains { $0.contains((w.start + w.end) / 2) } }
+        lines = e.captions.enabled ? CaptionLayout.lines(TimeMap(e.segments).words(words), style: e.captions.style, frame: e.crop.aspect.size) : []
         let sameMedia = built.map { $0.segments == e.segments && $0.audio == e.audio } ?? false
         // Beim Ziehen an Schnittkanten zeigt der Player das Quellbild (scrubSource), erst danach wird neu zusammengesetzt
         if gesture != nil, !sameMedia { return }
@@ -240,7 +243,8 @@ final class EditorModel {
         trackTask = Task {
             do {
                 let v = try await Task.detachedCancellable {
-                    try await VisionEngine.analyze(Paths.media(p), spans: spans, existing: p.visual) { f in Task { @MainActor in if self.tracking != nil { self.tracking = f } } }
+                    // Zwischenstände sofort zeigen, damit der Ausschnitt nicht bis zum Ende falsch sitzt
+                    try await VisionEngine.analyze(Paths.media(p), spans: spans, existing: p.visual, partial: { v in Task { @MainActor in if self.tracking != nil { self.store.update(self.projectID) { $0.visual = v }; self.rebuild() } } }) { f in Task { @MainActor in if self.tracking != nil { self.tracking = f } } }
                 }
                 store.update(projectID) { $0.visual = v }
                 rebuild()
@@ -249,6 +253,9 @@ final class EditorModel {
             trackTask = nil
         }
     }
+
+    /// Vor dem Export: laufende Gesichtssuche zu Ende führen, sonst säße der Ausschnitt im Rest des Clips falsch.
+    func finishTracking() async { track(); await trackTask?.value }
 
     // MARK: Ton
 

@@ -30,7 +30,8 @@ struct TimelineView: View {
             .onScrollGeometryChange(for: Double.self, of: { $0.contentOffset.x }) { _, x in
                 if userScrolling { model.seek(x / pps) }
             }
-            .onChange(of: model.time) { _, t in if !userScrolling, trimBase == nil { position.scrollTo(x: t * pps) } }
+            // Eigene Teilansicht: nur sie wird bei jedem Bild neu ausgewertet, nicht die ganze Zeitleiste
+            .background(TimeFollower(model: model) { t in if !userScrolling, trimBase == nil { position.scrollTo(x: t * pps) } })
             .onChange(of: pps) { position.scrollTo(x: model.time * pps) }
             .overlay {
                 Capsule().fill(Theme.ink).frame(width: 2.5).shadow(color: Theme.bg, radius: 1.5).allowsHitTesting(false)
@@ -108,21 +109,25 @@ struct TimelineView: View {
     }
 
     @ViewBuilder private var captionTrack: some View {
-        if model.edit.captions.enabled {
-            let words = model.map.words(model.project.words)
+        if !model.lines.isEmpty {
+            let lines = model.lines
             Canvas { ctx, size in
-                for w in words {
-                    let r = CGRect(x: w.start * pps + 1, y: 0, width: max(2, (w.end - w.start) * pps - 2), height: size.height)
+                for l in lines {
+                    let r = CGRect(x: l.start * pps + 1, y: 0, width: max(2, (l.end - l.start) * pps - 2), height: size.height)
                     ctx.fill(Path(roundedRect: r, cornerRadius: 6), with: .color(Theme.tile))
-                    if r.width > 22 {
-                        ctx.drawLayer { l in
-                            l.clip(to: Path(r))
-                            l.draw(Text(w.text).font(.system(size: 10, weight: .medium)).foregroundStyle(Theme.ink2), at: CGPoint(x: r.minX + 5, y: size.height / 2), anchor: .leading)
-                        }
+                    ctx.drawLayer { c in
+                        c.clip(to: Path(r.insetBy(dx: 3, dy: 0)))
+                        c.draw(Text(l.tokens.map(\.text).joined(separator: " ")).font(.system(size: 10, weight: .medium)).foregroundStyle(Theme.ink2), at: CGPoint(x: r.minX + 6, y: size.height / 2), anchor: .leading)
                     }
                 }
             }
             .frame(width: max(1, model.duration * pps), height: 20).accessibilityHidden(true)
         }
     }
+}
+
+private struct TimeFollower: View {
+    var model: EditorModel
+    var follow: (Double) -> Void
+    var body: some View { Color.clear.onChange(of: model.time) { _, t in follow(t) } }
 }

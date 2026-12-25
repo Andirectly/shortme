@@ -21,6 +21,16 @@
     }
    }
   },
+  "1 Clip": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 clip"
+     }
+    }
+   }
+  },
   "30 fps": {
    "localizations": {
     "en": {
@@ -617,6 +627,16 @@
      "stringUnit": {
       "state": "translated",
       "value": "Device"
+     }
+    }
+   }
+  },
+  "Gesichter suchen": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Finding faces"
      }
     }
    }
@@ -1308,12 +1328,12 @@
     }
    }
   },
-  "Tippe ein Stück an, um es zu kürzen, zu verschieben oder zu löschen.": {
+  "Tippe ein Stück an, um es zu bearbeiten.": {
    "localizations": {
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "Tap a piece to trim, move or delete it."
+      "value": "Tap a piece to edit it."
      }
     }
    }
@@ -1384,6 +1404,16 @@
      "stringUnit": {
       "state": "translated",
       "value": "Version"
+     }
+    }
+   }
+  },
+  "Video rendern": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rendering video"
      }
     }
    }
@@ -1548,12 +1578,12 @@
     }
    }
   },
-  "Zieh an den gelben Kanten, um das Stück zu kürzen oder zu verlängern.": {
+  "Zieh an den gelben Kanten zum Kürzen.": {
    "localizations": {
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "Drag the yellow edges to shorten or extend the piece."
+      "value": "Drag the yellow edges to trim."
      }
     }
    }

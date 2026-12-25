@@ -56,7 +56,7 @@ struct EditorView: View {
             tools
         }
         .background(Theme.bg).toolbar(.hidden, for: .navigationBar)
-        .sheet(isPresented: $exporting) { if let c = model.clip { ExportSheet(project: model.project, clip: c, levels: model.levels) } }
+        .sheet(isPresented: $exporting) { if let c = model.clip { ExportSheet(editor: model, clip: c) } }
     }
 
     private var preview: some View {
@@ -66,12 +66,12 @@ struct EditorView: View {
                 .aspectRatio(size.width / size.height, contentMode: .fit)
                 .clipShape(.rect(cornerRadius: 18))
                 .overlay { if tool == .frame { grid.clipShape(.rect(cornerRadius: 18)) } }
-                .overlay(alignment: .top) { status.padding(10) }
                 .contentShape(.rect)
                 .onTapGesture { model.toggle() }
                 .gesture(cropDrag(g.size, size), isEnabled: tool == .frame && model.edit.crop.mode != .fit)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .animation(Theme.spring, value: size.width / size.height)
+                .overlay(alignment: .top) { status.fixedSize(horizontal: model.error == nil, vertical: true).padding(10) }
         }
         .padding(.horizontal, Theme.gutter).layoutPriority(1)
         .accessibilityElement(children: .contain).accessibilityLabel("Vorschau").accessibilityIdentifier("preview")
@@ -153,13 +153,14 @@ struct EditorView: View {
             case .audio: AudioPanel(model: model)
             }
         }
-        .frame(height: 196, alignment: .top)
+        .frame(height: tool == .cut ? 122 : 196, alignment: .top)
     }
 }
 
 struct CutPanel: View {
     var model: EditorModel
     var body: some View {
+        VStack(spacing: 10) {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 action("Teilen", "square.split.2x1") { model.split() }.accessibilityIdentifier("split")
@@ -171,8 +172,9 @@ struct CutPanel: View {
             .padding(.horizontal, Theme.gutter)
         }
         .scrollIndicators(.hidden)
-        Text(model.selected == nil ? "Tippe ein Stück an, um es zu kürzen, zu verschieben oder zu löschen." : "Zieh an den gelben Kanten, um das Stück zu kürzen oder zu verlängern.")
-            .font(.footnote).foregroundStyle(Theme.ink2).padding(.horizontal, Theme.gutter).padding(.top, 10).frame(maxWidth: .infinity, alignment: .leading)
+        Text(model.selected == nil ? "Tippe ein Stück an, um es zu bearbeiten." : "Zieh an den gelben Kanten zum Kürzen.")
+            .font(.footnote).foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, Theme.gutter).frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
     private func action(_ name: LocalizedStringKey, _ symbol: String, _ run: @escaping () -> Void) -> some View { ActionTile(name: name, symbol: symbol, run: run) }
 }
@@ -211,7 +213,8 @@ struct TextPanel: View {
                         Flow(spacing: 4) {
                             ForEach(words) { w in
                                 Text(w.text).font(.body.weight(w.id == current ? .semibold : .regular))
-                                    .foregroundStyle(w.id == current ? Theme.onInk : (w.confidence ?? 1) < 0.4 ? Theme.danger : Theme.ink)
+                                    .foregroundStyle(w.id == current ? Theme.onInk : Theme.ink)
+                                    .underline((w.confidence ?? 1) < 0.4 && w.id != current, pattern: .dot, color: Theme.ink3)
                                     .padding(.horizontal, 7).padding(.vertical, 5).background(w.id == current ? Theme.ink : .clear, in: .rect(cornerRadius: 9)).contentShape(.rect)
                                     .onTapGesture { model.pause(); if let o = model.map.outputs(of: TimeSpan(start: w.start, end: w.end)).first { model.seek(o.span.start + 0.01) } }
                                     .contextMenu {
@@ -345,7 +348,8 @@ struct CaptionSample: View {
             Color(white: 0.32)
             if let l = CaptionLayout.lines(words, style: style, frame: frame).first,
                let i = CaptionRenderer.draw(CaptionAnimator.frame(l, style: style, at: min(l.end - 0.01, 2.5)), style: style, frame: frame) {
-                Image(uiImage: UIImage(cgImage: i)).resizable().scaledToFill().scaleEffect(1.15)
+                // Zeile auf die Kachelbreite einpassen
+                Image(uiImage: UIImage(cgImage: i)).resizable().scaledToFill().scaleEffect(min(1.5, 1080 * 0.86 / l.width) * 0.62)
             }
         }
         .accessibilityHidden(true)
@@ -427,7 +431,7 @@ final class ExportModel {
     private(set) var saved = false
     private var task: Task<Void, Never>?
 
-    func start(_ p: Project, _ c: Clip, _ l: AudioLevels?, _ o: ExportOptions) {
+    func start(_ m: EditorModel, _ c: Clip, _ o: ExportOptions) {
         guard task == nil else { return }
         progress = 0; error = nil; result = nil; saved = false
         UIApplication.shared.isIdleTimerDisabled = true
@@ -436,6 +440,9 @@ final class ExportModel {
         task = Task {
             defer { task = nil; progress = nil; UIApplication.shared.isIdleTimerDisabled = false }
             do {
+                await m.finishTracking()
+                try Task.checkCancellation()
+                let p = m.project, l = m.levels
                 try await Task.detachedCancellable { try await Exporter.export(project: p, clip: c, levels: l, options: o, to: dest) { v in Task { @MainActor in if self.progress != nil { self.progress = v } } } }
                 result = dest
             } catch is CancellationError {} catch { self.error = error.localizedDescription }
@@ -453,9 +460,8 @@ final class ExportModel {
 }
 
 struct ExportSheet: View {
-    var project: Project
+    var editor: EditorModel
     var clip: Clip
-    var levels: AudioLevels?
     @State private var model = ExportModel()
     @State private var options = ExportOptions()
     @Environment(\.dismiss) private var dismiss
@@ -473,8 +479,11 @@ struct ExportSheet: View {
                 Text(ByteCountFormatter.string(fromByteCount: Paths.size(url), countStyle: .file)).font(.footnote.monospaced()).foregroundStyle(Theme.ink2).accessibilityIdentifier("export-size")
                 ShareLink(item: url) { Label("Video teilen", systemImage: "square.and.arrow.up") }.buttonStyle(.inkWide).accessibilityIdentifier("share")
                 Button { Task { await model.saveToPhotos() } } label: { Label(model.saved ? "In Fotos gesichert" : "In Fotos sichern", systemImage: model.saved ? "checkmark" : "photo.badge.arrow.down") }.buttonStyle(PillStyle(wide: true)).disabled(model.saved)
-            } else if let p = model.progress {
+            } else if let e = model.progress {
+                let searching = editor.tracking != nil
+                let p = editor.tracking ?? e
                 VStack(alignment: .leading, spacing: 10) {
+                    Text(searching ? "Gesichter suchen" : "Video rendern").font(.subheadline.weight(.semibold))
                     Text(p, format: .percent.precision(.fractionLength(0))).font(.system(size: 54, weight: .semibold).monospacedDigit()).tracking(-2).contentTransition(.numericText(value: p)).animation(.snappy, value: Int(p * 100))
                     ProgressView(value: p).tint(Theme.ink)
                     Text("Lass die App geöffnet, bis der Export fertig ist.").font(.footnote).foregroundStyle(Theme.ink2)
@@ -484,7 +493,7 @@ struct ExportSheet: View {
                 SegmentPicker(options: ExportOptions.Codec.allCases.map { ($0, LocalizedStringKey($0.rawValue)) }, selection: $options.codec)
                 SegmentPicker(options: [(nil, "Wie Original"), (30, "30 fps"), (60, "60 fps")], selection: $options.fps)
                 Text(options.codec == .h264 ? "Läuft überall." : "Etwa 40 % kleiner, für neuere Geräte.").font(.footnote).foregroundStyle(Theme.ink2)
-                Button("Exportieren") { model.start(project, clip, levels, options) }.buttonStyle(.inkWide).accessibilityIdentifier("start-export")
+                Button("Exportieren") { model.start(editor, clip, options) }.buttonStyle(.inkWide).accessibilityIdentifier("start-export")
             }
             if let e = model.error { Label(e, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Theme.danger) }
         }

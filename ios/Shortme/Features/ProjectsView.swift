@@ -97,7 +97,7 @@ struct ProjectsView: View {
 
 struct PillOnTile: ButtonStyle {
     func makeBody(configuration c: Configuration) -> some View {
-        c.label.font(.subheadline.weight(.semibold)).padding(.horizontal, 18).frame(minHeight: 44).foregroundStyle(Theme.ink).background(Theme.card, in: .capsule).scaleEffect(c.isPressed ? 0.96 : 1)
+        c.label.font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 14).frame(minHeight: 44).foregroundStyle(Theme.ink).background(Theme.card, in: .capsule).scaleEffect(c.isPressed ? 0.96 : 1)
     }
 }
 
@@ -114,7 +114,7 @@ struct ProjectCard: View {
                 }
             VStack(alignment: .leading, spacing: 3) {
                 Text(project.title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                Text(project.clips.isEmpty ? "Noch keine Clips" : "\(project.clips.count) Clips").font(.caption).foregroundStyle(Theme.ink2)
+                Text(project.clips.isEmpty ? "Noch keine Clips" : project.clips.count == 1 ? "1 Clip" : "\(project.clips.count) Clips").font(.caption).foregroundStyle(Theme.ink2)
             }
             .padding(12).frame(maxWidth: .infinity, alignment: .leading)
             // Fußzeile leicht in der Bildfarbe

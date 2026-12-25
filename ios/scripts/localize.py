@@ -4,7 +4,7 @@ Mit Argument: Ordner einer `xcodebuild -exportLocalizations`-Ausgabe, dann ist d
 import json, pathlib, re, sys, xml.etree.ElementTree as ET
 EN = {
 "Lange Videos.":"Long videos.","Kurze Clips.":"Short clips.","Einstellungen":"Settings","Neues Video":"New video","Video wird übernommen …":"Importing video …","Fotos":"Photos","Dateien":"Files",
-"Noch keine Clips":"No clips yet","%lld Clips":"%lld clips","Projekt löschen":"Delete project","Projekt löschen?":"Delete project?","„%@“ löschen":"Delete “%@”",
+"Noch keine Clips":"No clips yet","1 Clip":"1 clip","%lld Clips":"%lld clips","Projekt löschen":"Delete project","Projekt löschen?":"Delete project?","„%@“ löschen":"Delete “%@”",
 "Video-Kopie, Transkript und Clips werden entfernt. Fertige Exporte und dein Original bleiben erhalten.":"Removes the video copy, transcript and clips. Finished exports and your original stay.",
 "%lld Projekte konnten nicht gelesen werden. Die Dateien sind unverändert erhalten.":"%lld projects could not be read. Their files are untouched.","Video vom %@":"Video from %@",
 "Clips finden":"Find clips","Erneut analysieren":"Analyze again","Transkribiert das Video auf diesem Gerät und schlägt Stellen vor. Nichts wird hochgeladen.":"Transcribes the video on this device and suggests moments. Nothing is uploaded.",
@@ -15,7 +15,7 @@ EN = {
 "Beginnt mit Frage":"Opens with a question","Starker Einstieg":"Strong opening","Zahl im Einstieg":"Number up front","Spricht direkt an":"Speaks to you","Eigenständig":"Stands alone","Einstieg braucht Kontext":"Opening needs context","Klares Ende":"Clear ending","Dicht gesprochen":"No dead air","Lebhafter Ton":"Lively voice",
 "Zurück":"Back","Rückgängig":"Undo","Wiederholen":"Redo","Export":"Export","Vorschau":"Preview","Gesichter suchen %lld %%":"Finding faces %lld %%","Gesichtssuche fehlgeschlagen: %@":"Face search failed: %@","Pause":"Pause","Abspielen":"Play",
 "Schnitt":"Cut","Text":"Text","Stil":"Style","Bild":"Frame","Ton":"Sound","Teilen":"Split","Löschen":"Delete","Pausen raus":"Cut pauses","Nach links":"Move left","Nach rechts":"Move right",
-"Tippe ein Stück an, um es zu kürzen, zu verschieben oder zu löschen.":"Tap a piece to trim, move or delete it.","Zieh an den gelben Kanten, um das Stück zu kürzen oder zu verlängern.":"Drag the yellow edges to shorten or extend the piece.",
+"Tippe ein Stück an, um es zu bearbeiten.":"Tap a piece to edit it.","Zieh an den gelben Kanten zum Kürzen.":"Drag the yellow edges to trim.","Gesichter suchen":"Finding faces","Video rendern":"Rendering video",
 "Kein Text für diesen Bereich. Starte im Projekt die Analyse, dann erscheinen hier die gesprochenen Wörter.":"No text for this part. Run the analysis in the project and the spoken words appear here.","Bearbeiten":"Edit","Aus dem Clip schneiden":"Cut from clip","Wort bearbeiten":"Edit word","Wort":"Word","Beginn":"Start","Ende":"End","Übernehmen":"Apply","Früher":"Earlier","Später":"Later",
 "Untertitel":"Captions","Größe":"Size","Position":"Position","Kontur":"Outline","Schatten":"Shadow","Hintergrund":"Background","Schriftfarbe":"Text color","Hervorhebung":"Highlight","Wörter pro Zeile":"Words per line","Schrift":"Font","Erscheinen":"Appear","Aktives Wort":"Active word","Ohne":"None","Blende":"Fade","Pop":"Pop","Hoch":"Up","Farbe":"Color","Fläche":"Box","Großbuchstaben":"Uppercase","Wort für Wort":"Word by word",
 "Klar":"Clean","Social":"Social","Markiert":"Marker","Kino":"Cinema","Kinetisch":"Kinetic","Dein":"Your","hier":"here",
